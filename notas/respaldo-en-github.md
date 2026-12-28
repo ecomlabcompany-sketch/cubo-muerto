@@ -1,0 +1,14 @@
+---
+name: respaldo-en-github
+description: "Desde el 2026-12-27 el juego usa git con repositorio público en GitHub: al terminar cada cambio, guardar y subir sin que lo pida"
+metadata:
+  type: feedback
+---
+
+Desde el 2026-12-27 la carpeta del juego usa git (rama `main`), con copia en https://github.com/ecomlabcompany-sketch/cubo-muerto (**público**, lo eligió así).
+
+**Al terminar cada cambio, hacer commit y push sin que lo pida.** Puede que trabaje desde otro PC: hacer `git pull` antes de empezar.
+
+**Why:** quiere copia de seguridad continua y respondió «hazlo tú» a cuándo subir.
+
+**How to apply:** antes del commit, copiar las notas nuevas o cambiadas de esta memoria a `notas/` del proyecto. Como es público, dejar fuera `user-equipo-y-forma-de-trabajo.md` y su línea del índice, cambiar `C:\Users\...\CEREBRO\` por `CEREBRO\` y no subir datos personales ni claves. No borrar `notas/LEEME.md` (guía para otro PC). Con dos sesiones a la vez, subir solo lo propio. Ver [[comprobar-que-nada-mas-cambio]].

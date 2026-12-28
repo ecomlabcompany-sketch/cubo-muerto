@@ -5,7 +5,7 @@ metadata:
   type: feedback
 ---
 
-En cada pedido grande insiste en que no haya «ningún otro cambio ni ninguna otra alteración». El proyecto no usa git, así que hay que guardar el antes por cuenta propia.
+En cada pedido grande insiste en que no haya «ningún otro cambio ni ninguna otra alteración». Desde el 2026-12-27 usa git ([[respaldo-en-github]]): el antes es el último commit, si la carpeta estaba limpia.
 
 **Why:** las pruebas automáticas no detectan un cambio de aspecto o de azar que nadie esperaba, y él sí lo nota. Su regla es cero diferencias, ni de un nivel de color.
 

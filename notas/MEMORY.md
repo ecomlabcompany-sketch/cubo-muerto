@@ -25,3 +25,4 @@
 - [Revivir](revivir.md) — Sesión 9 y última, ya integrada: botella de revivir y refuerzos que cuidan el sitio; en Cooperativo se vuelve junto al compañero; qué eligió y qué decidí yo
 - [Monedas iniciales](monedas-iniciales.md) — casilla en la tarjeta del mapa para escribir de 0 a 999.999, ya integrada; sus siete respuestas (récord siempre cuenta, vuelve a 500 al abrir) y qué decidí yo
 - [Velocidad, M16 y vidas](ajustes-velocidad-m16-y-vidas.md) — ajustes del 2026-12-27, ya integrados: correr 25 % menos, M16 a 2.000 con una ráfaga por toque, AK-47 a 2.500, revivir sin límite; qué eligió y qué decidí yo
+- [Respaldo en GitHub](respaldo-en-github.md) — al terminar cada cambio, commit y push sin que lo pida; el repositorio es público
