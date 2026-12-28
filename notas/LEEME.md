@@ -20,6 +20,12 @@ cd cubo-muerto
 npm install
 ```
 
+```powershell
+git config user.email "275326505+ecomlabcompany-sketch@users.noreply.github.com"
+```
+
+El último paso firma los guardados con la dirección privada de GitHub, para no mostrar tu correo en el repositorio público.
+
 Antes de empezar a trabajar, traer lo último:
 
 ```powershell
