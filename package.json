@@ -1,0 +1,19 @@
+{
+  "name": "cubo-muerto",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Shooter de zombies en arenas, vista superior, para 1 o 2 jugadores.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

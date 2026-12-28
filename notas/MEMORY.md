@@ -1,0 +1,27 @@
+- [Suelo sin cuadrícula](suelo-sin-cuadricula.md) — mapas sin líneas ni números; en el pulido, cambiar solo lo pedido
+- [AK-47 y lanzallamas](armas-ak47-y-lanzallamas.md) — ya integradas; qué descartó y cómo le gusta elegir armas nuevas
+- [Octavio Mesa, el paisa](personaje-octavio-mesa.md) — opción A ya integrada; qué no marcó a propósito
+- [Personajes nuevos y ciudad](personajes-nuevos-y-ciudad.md) — Beto, Toro, Lupe y Cuarentena ya integrados; qué descartó a propósito
+- [Apoyo en helicóptero](apoyo-en-helicoptero.md) — granada de humo y 3 agentes del FBI, ya integrado; diseño elegido, qué no marcó y qué decidí yo
+- [Comprobar que nada más cambió](comprobar-que-nada-mas-cambio.md) — respaldo antes de empezar y comparar el compilado anterior con el nuevo píxel por píxel; la receta para rehacer las herramientas, que ya se borraron, y sus trampas
+- [Soldados con M16](soldados-m16.md) — granada amarilla, tecla G, ×46 y Ctrl + tecla para quedarse, ya integrado; diseño elegido, qué no marcó y qué decidí yo
+- [Pantalla completa](pantalla-completa.md) — la partida llena la ventana sin bordes negros, ya integrado; no quiso botón de pantalla completa ni menús nuevos
+- [Ciudades nuevas, mapa 20](ciudades-nuevas.md) — Villa Guayacán ya integrada: realista, sin metro, estadio despejado como base; qué no marcó; cómo retocarla está en el README
+- [Juggernaut](juggernaut.md) — granada de humo blanco, tecla H, ×99, un solo blindado con minigun .50, ya integrado; diseño elegido, qué no marcó, qué decidí yo y que nadie ha oído sus sonidos
+- [Teclado, UZI y minigun](teclado-uzi-y-minigun.md) — orden de teclas que dictó, UZI original de vuelta, minigun del jugador y Juggernaut a 40 de daño, ya integrado; las teclas de notas anteriores quedaron viejas
+- [Barricadas y disparos](barricadas-y-disparos.md) — los disparos propios las atraviesan sin dañarlas y se quitan con otra en la mano, ya integrado; qué eligió para cohete, fuego, equipos y Duelo
+- [Preso gigante](preso-gigante.md) — zombie enorme con overol naranja: eligió la B, Bozal, ya integrado, con la vida doblada a 3.600; qué no marcó, qué decidí yo y que nadie ha oído sus sonidos
+- [Persecución y oleadas](persecucion-y-oleadas.md) — enemigos van por el más cercano (jugador, FBI, militares o Juggernaut), todos los accesos a la vez y el doble de zombies, ya integrado; qué descartó y qué medí
+- [Fluidez y otros hilos](fluidez-y-otros-hilos.md) — optimización y limpieza del 2026-12-26: qué causaba los trabones, la trampa de `clip`, qué se descartó con datos y qué se borró; la carpeta va solo con lo necesario
+- [Cubos redondeados](cubos-redondeados.md) — esquinas suaves en todo el juego, ya integrado: nivel aprobado, qué quedó igual a propósito, qué decidí yo y dónde se ajusta
+- [Refugios](refugios.md) — Sesión 1 de refugios y tienda, ya integrada: baúl militar, puertas, qué eligió, qué decidí yo; nadie ha oído las puertas
+- [Monedas y caja de armas](monedas-y-caja-de-armas.md) — Sesión 2, ya integrada: dinero, M16 del jugador y teclas 1 a 0 a gusto; qué eligió (sin fila de armas en pantalla), dónde enganchan las sesiones que faltan
+- [Recarga](recarga.md) — Sesión 3, ya integrada: cargadores, recarga en pausa al cambiar de arma, balas abajo a la izquierda, FBI y militares también; qué eligió y qué decidí yo
+- [Explosivos por unidades](explosivos-por-unidades.md) — Sesión 4, ya integrada: caja de explosivos y defensas que se gastan; qué eligió (una por toque, su tecla sirve con 0), qué decidí yo
+- [Señuelo](senuelo.md) — Sesión 5, ya integrada: tití de peluche con platillos y tres dinamitas; qué eligió, qué no marcó, qué decidí yo; nadie ha oído los platillos
+- [Molotov](molotov.md) — Sesión 6, ya integrada: botella larga, fuego de lenguas de 4 casillas, diablo inmune al fuego en los mapas con refugios; qué no marcó, qué decidí yo; nadie ha oído sus sonidos
+- [Apoyo aéreo por llamadas](apoyo-aereo-por-llamadas.md) — Sesión 7, ya integrada: la caja vende los tres humos, cada compra una sola llamada; qué decidí yo y dónde van las botellas de la sesión 8
+- [Botellas de gaseosa](botellas-de-gaseosa.md) — Sesión 8, ya integrada: correr (doble toque) y vida ×3; qué eligió, qué no marcó y qué decidí yo; nadie ha oído sus sonidos
+- [Revivir](revivir.md) — Sesión 9 y última, ya integrada: botella de revivir y refuerzos que cuidan el sitio; en Cooperativo se vuelve junto al compañero; qué eligió y qué decidí yo
+- [Monedas iniciales](monedas-iniciales.md) — casilla en la tarjeta del mapa para escribir de 0 a 999.999, ya integrada; sus siete respuestas (récord siempre cuenta, vuelve a 500 al abrir) y qué decidí yo
+- [Velocidad, M16 y vidas](ajustes-velocidad-m16-y-vidas.md) — ajustes del 2026-12-27, ya integrados: correr 25 % menos, M16 a 2.000 con una ráfaga por toque, AK-47 a 2.500, revivir sin límite; qué eligió y qué decidí yo
