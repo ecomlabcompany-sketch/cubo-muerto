@@ -3,15 +3,19 @@ import { CELL } from '../../config/balance';
 import { BONE, INK } from '../../config/palette';
 import { TAU } from '../../core/math';
 import { Rng } from '../../core/rng';
+import { makeCanvas } from '../../core/screen';
 import type { GameMap } from '../../world/map';
 import { infoOf, type Piece } from '../../world/pieces';
 import { mix } from '../color';
+import { blockText } from '../font';
 import { pill } from '../shapes';
 import { cancha, escalera, umbral } from './apartments';
 import { combate, frenada, hollin } from './clutter';
 import { paper } from './colors';
 import { compras } from './market';
+import { chunk, glow, stone } from './masonry';
 import { aspa, helipuerto, surco } from './park';
+import { fillOf } from './textures';
 
 export interface FlatSpot {
   p: Piece;
@@ -40,9 +44,12 @@ export function seedOf(p: Piece): number {
 /** Azar propio de una pieza. */
 export const rngOf = (p: Piece): Rng => new Rng(seedOf(p));
 
-/** Todo lo que se pinta en el suelo de un mapa, en el orden de su archivo. */
+/** Todo lo que se pinta en el suelo de un mapa, en el orden de su archivo. Primero, los pétalos de los árboles de letra que están en flor. */
 export function flatsOf(map: GameMap): FlatSpot[] {
-  return map.pieces.filter((p) => p.kind in FLATS).map((p) => ({
+  const petals = map.structures.filter((s) => s.bloom).map(({ cx, cy, w, h, bloom }): Piece => (
+    { kind: 'guayacan', cx, cy, w, h, o: { color: bloom!, semilla: String(cx * 739 + cy * 57) }, line: 0 }
+  ));
+  return [...petals, ...map.pieces.filter((p) => p.kind in FLATS)].map((p) => ({
     p, x: p.cx * CELL, y: p.cy * CELL, w: p.w * CELL, h: p.h * CELL, reach: infoOf(p.kind).flat ? 60 : 120,
   }));
 }
@@ -116,6 +123,34 @@ const guayacan: FlatPainter = (ctx, w, h, o, rng) => {
   }
 };
 
+/** Cascotes y polvo de ladrillo que soltó una pared: piedras sueltas y bajas, para que no parezcan un obstáculo. */
+const cascotes: FlatPainter = (ctx, w, h, _o, rng) => {
+  for (let i = 0; i < 6; i++) glow(ctx, spread(rng, w), spread(rng, h), w * rng.range(0.2, 0.36), h * rng.range(0.24, 0.4), 'rgba(158,108,78,0.2)', 'rgba(158,108,78,0)');
+  const bits = Array.from({ length: Math.round((w * h) / 150) }, () => [spread(rng, w), spread(rng, h)] as const).sort((a, b) => a[1] - b[1]);
+  for (const [x, y] of bits) {
+    const color = rng.pick(['#a4583a', '#a39a89', '#96523a', '#b8ac98', '#8f8577']);
+    if (rng.chance(0.3)) chunk(ctx, x, y, rng.range(1.6, 3.4), rng, color);
+    else stone(ctx, x, y, rng.range(0.6, 1.7), rng, color);
+  }
+};
+
+/** Letrero pintado en el piso con brocha gorda, comido por las llantas. `texto` y `color`. */
+const pintada: FlatPainter = (ctx, w, h, o, rng) => {
+  // Va en un lienzo aparte: así el desgaste le quita pintura a las letras sin ensuciar el piso de al lado.
+  const { a, b } = ctx.getTransform();
+  const scale = Math.hypot(a, b);
+  const [canvas, own] = makeCanvas(w * scale, h * scale);
+  own.scale(scale, scale);
+  blockText(own, o.texto ?? 'PARE', w / 2, h * 0.86, h * 0.72, { align: 'center', color: paper(o.color, 'blanco'), maxWidth: w * 0.8 });
+  own.globalCompositeOperation = 'destination-out';
+  own.globalAlpha = 0.7;
+  own.fillStyle = fillOf(own, 'desgaste', [rng.range(0, 128), rng.range(0, 128)], 0.55);
+  own.fillRect(0, 0, w, h);
+  ctx.globalAlpha = 0.8;
+  ctx.drawImage(canvas, 0, 0, canvas.width / scale, canvas.height / scale);
+  ctx.globalAlpha = 1;
+};
+
 const FLATS: Readonly<Record<string, FlatPainter>> = {
-  papeles, puestos, guayacan, escalera, cancha, umbral, compras, aspa, surco, helipuerto, combate, frenada, hollin,
+  papeles, puestos, guayacan, escalera, cancha, umbral, compras, aspa, surco, helipuerto, combate, frenada, hollin, cascotes, pintada,
 };

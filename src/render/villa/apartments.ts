@@ -255,7 +255,7 @@ function street(ctx: Ctx, x: number, base: number, w: number, tall: number, rng:
  * Azotea: terrazas de varios vecinos separadas por muros, cada una con su piso; cuartos de lámina, tanques, ropa y el campamento
  * de los que subieron a esperar el rescate.
  */
-function roof(ctx: Ctx, x: number, y: number, w: number, d: number, rng: Rng, o: Readonly<Record<string, string>>): void {
+export function roof(ctx: Ctx, x: number, y: number, w: number, d: number, rng: Rng, o: Readonly<Record<string, string>>): void {
   const p = box(x, y, w, d);
   cover(ctx, p, { tex: 'concreto' }, [rng.range(0, 90), rng.range(0, 90)]);
   const brick: Matter = { tex: 'ladrillo' };

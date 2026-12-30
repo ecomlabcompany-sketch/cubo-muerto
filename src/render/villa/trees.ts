@@ -1,6 +1,7 @@
 /** Árboles con follaje de verdad: cientos de hojas al sol, tronco y sombra entre las ramas. */
 import { TAU } from '../../core/math';
 import type { Rng } from '../../core/rng';
+import { BLOOMS } from '../../world/pieces';
 import { mix } from '../color';
 import type { Work } from './work';
 import { area, cover, line, outline, slab } from './masonry';
@@ -87,6 +88,9 @@ function branches(ctx: Ctx, x: number, y: number, tall: number, reach: number, r
   }
 }
 
+/** Variante desde la que un árbol de letra es un guayacán en flor: una por cada color de `BLOOMS`. */
+export const BLOOMING = 9;
+
 /** Árbol de letra. Uno de cada seis está seco o chamuscado. `paved` lo pone en su cuadro de tierra, en el andén. */
 export function tree(ctx: Ctx, w: number, h: number, look: number, rng: Rng, paved: boolean): void {
   const big = w > 40;
@@ -99,8 +103,14 @@ export function tree(ctx: Ctx, w: number, h: number, look: number, rng: Rng, pav
     outline(ctx, p, 1.6, '#8a8274');
     outline(ctx, p, 0.6);
   }
-  const dead = look % 6 === 5;
   const [r, lift] = big ? [35, 34] : [21, 25];
+  if (look >= BLOOMING) {
+    trunk(ctx, cx, foot, big ? 5.4 : 3.4, lift, rng, '#75624f');
+    branches(ctx, cx, foot - lift + 6, r * 0.9, r * 0.8, rng);
+    crown(ctx, cx, foot - lift - r * 0.4, r, r * 0.82, BLOOM[BLOOMS[look - BLOOMING]], rng, 0.95);
+    return;
+  }
+  const dead = look % 6 === 5;
   trunk(ctx, cx, foot, big ? 6 : 3.6, lift, rng, dead ? '#4a4038' : '#6d5742');
   if (dead) {
     branches(ctx, cx, foot - lift + 4, big ? 34 : 22, r, rng, '#3b322c');

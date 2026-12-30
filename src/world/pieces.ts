@@ -6,6 +6,7 @@
  *   barrio B2 "Plaza principal" suelo=colonial 53,53 46x33
  *   nombre  columna,fila  ancho×alto  dato=valor  otro="con espacios"
  *   refugio armas 9,2 8x7      ver refuges.ts, igual que `inicio`
+ *   florece amarillo 8,2 ; 64,9      árboles de letra que están en flor
  *
  * Las columnas y las filas se cuentan desde 0, en la esquina de arriba a la izquierda.
  */
@@ -31,6 +32,11 @@ export interface Zone {
   tone: string;
   rects: readonly { cx: number; cy: number; w: number; h: number }[];
 }
+
+/** Colores de los guayacanes. */
+export const BLOOMS = ['amarillo', 'rosa'] as const;
+export type Bloom = (typeof BLOOMS)[number];
+export interface BloomSpot { cx: number; cy: number; color: Bloom; line: number }
 
 export interface PieceInfo {
   /** Medida cuando el renglón no la dice. */
@@ -71,7 +77,7 @@ export const PIECES = {
   guayacan: solid(1, 1), ceiba: solid(3, 3), seto: solid(3, 1), jardinera: solid(3, 1),
   // Pintado o tirado en el suelo.
   cancha: flat(24, 11), umbral: flat(4, 1), helipuerto: flat(8, 6), puestos: flat(10, 2), escalera: flat(3, 6), combate: flat(5, 3), hollin: flat(4, 3), frenada: flat(6, 2), papeles: flat(5, 4),
-  compras: flat(4, 3), surco: flat(8, 3), aspa: flat(6, 2),
+  compras: flat(4, 3), surco: flat(8, 3), aspa: flat(6, 2), cascotes: flat(4, 2), pintada: flat(6, 2),
 } satisfies Record<string, PieceInfo>;
 
 export type PieceKind = keyof typeof PIECES;
@@ -97,10 +103,11 @@ const NUMBERS = /^(\d+),(\d+)$/;
 const SIZE = /^(\d+)x(\d+)$/;
 
 /** Lee la segunda sección. Lanza un error claro si algo está mal escrito. */
-export function readPieces(id: string, lines: readonly string[], first: number): { zones: Zone[]; pieces: Piece[]; refuges: RefugePlan[]; start: { cx: number; cy: number }[] } {
+export function readPieces(id: string, lines: readonly string[], first: number): { zones: Zone[]; pieces: Piece[]; refuges: RefugePlan[]; start: { cx: number; cy: number }[]; blooms: BloomSpot[] } {
   const zones: Zone[] = [];
   const pieces: Piece[] = [];
   const refuges: RefugePlan[] = [];
+  const blooms: BloomSpot[] = [];
   let start: { cx: number; cy: number }[] = [];
   lines.forEach((raw, i) => {
     const line = first + i;
@@ -141,6 +148,12 @@ export function readPieces(id: string, lines: readonly string[], first: number):
       start = rects.map(({ cx, cy }) => ({ cx, cy }));
       return;
     }
+    if (name === 'florece') {
+      const color = BLOOMS.find((b) => b === others[0]);
+      if (!color || others.length !== 1 || rects.length === 0) return fail(`«florece» lleva un color (${BLOOMS.join(', ')}) y las casillas de sus árboles`);
+      for (const { cx, cy } of rects) blooms.push({ cx, cy, color, line });
+      return;
+    }
     if (!(name in PIECES)) fail(`no existe la pieza «${name}»`);
     if (others.length > 0) fail(`sobra «${others[0]}»`);
     if (rects.length === 0) fail('falta el lugar (columna,fila)');
@@ -152,5 +165,5 @@ export function readPieces(id: string, lines: readonly string[], first: number):
     }
   });
   if (refuges.length > 0 && start.length === 0) throw new Error(`Mapa ${id}: con refugios hace falta un renglón «inicio»`);
-  return { zones, pieces, refuges, start };
+  return { zones, pieces, refuges, start, blooms };
 }

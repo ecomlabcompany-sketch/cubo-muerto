@@ -43,5 +43,5 @@ export function paintStructure(ctx: CanvasRenderingContext2D, kind: CityPiece, w
 
 /** Cuántos dibujos distintos hay de cada cosa pequeña. Los edificios son todos diferentes. */
 export const LOOKS: Readonly<Partial<Record<CityPiece, number>>> = {
-  muro: 6, barrera: 1, sacos: 3, basura: 2, contenedor: 40, carpa: 2, camion: 1, bus: 1, torre: 1, arbol: 18, monumento: 1, semaforo: 1,
+  muro: 6, barrera: 1, sacos: 3, basura: 2, contenedor: 40, carpa: 2, camion: 1, bus: 1, torre: 1, arbol: 22, monumento: 1, semaforo: 1,
 };

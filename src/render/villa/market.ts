@@ -22,7 +22,7 @@ const FRUIT = {
 } as const;
 
 /** Faldón de zinc con láminas traslúcidas, otras arrancadas y su óxido. */
-function slope(ctx: Ctx, x: number, y: number, w: number, d: number, shade: string, rng: Rng): void {
+export function slope(ctx: Ctx, x: number, y: number, w: number, d: number, shade: string, rng: Rng): void {
   const p = box(x, y, w, d);
   cover(ctx, p, { tex: 'zinc', color: '#e6eef0' }, [rng.range(0, 90), rng.range(0, 90)]);
   ctx.save();

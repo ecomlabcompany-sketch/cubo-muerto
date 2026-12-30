@@ -17,7 +17,7 @@
  * Después del plano puede venir otra línea «---» con barrios y piezas sueltas, una por renglón: ver pieces.ts. Y refugios: ver refuges.ts.
  */
 import { CELL } from '../config/balance';
-import { infoOf, occupies, type Piece, readPieces, type Zone } from './pieces';
+import { type Bloom, infoOf, occupies, type Piece, readPieces, type Zone } from './pieces';
 import { type Refuge, shelter } from './refuges';
 
 export const enum Tile {
@@ -62,6 +62,8 @@ export interface Structure {
   cy: number;
   w: number;
   h: number;
+  /** Árbol florido: de qué color. Lo dice un renglón «florece» de la segunda sección. */
+  bloom?: Bloom;
 }
 
 /** Autos de la ciudad. El quemado ya estalló: solo estorba. */
@@ -124,6 +126,9 @@ export interface GameMap {
   pieces: readonly Piece[];
   /** Con `estilo: real` en el encabezado, la ciudad se dibuja con materiales y daños de verdad. */
   real: boolean;
+  /** Lo que una ciudad realista puede pedir distinto: la altura de su muro y desde cuántas casillas de ancho lleva doble línea una calle. */
+  wallRise: number | null;
+  doubleLine: number | null;
   /** Refugios que ya están levantados. El mapa que se lee del archivo no trae ninguno. */
   refuges: readonly Refuge[];
   /** El mismo mapa con sus refugios y su propio inicio, para jugar contra zombies. null si no tiene. */
@@ -156,7 +161,7 @@ export function parseMap(id: string, source: string): GameMap {
 
   const below = lines.slice(divider + 1);
   const second = below.findIndex((l) => l.trim() === '---');
-  const { zones, pieces, refuges, start } = second < 0 ? { zones: [], pieces: [], refuges: [], start: [] } : readPieces(id, below.slice(second + 1), divider + second + 3);
+  const { zones, pieces, refuges, start, blooms } = second < 0 ? { zones: [], pieces: [], refuges: [], start: [], blooms: [] } : readPieces(id, below.slice(second + 1), divider + second + 3);
   const grid = (second < 0 ? below : below.slice(0, second)).map((l) => l.trimEnd());
   while (grid.length && grid[grid.length - 1] === '') grid.pop();
   const rows = grid.length;
@@ -229,11 +234,18 @@ export function parseMap(id: string, source: string): GameMap {
     structures: collectStructures(built, cols, rows),
     minimap: /^s[ií]$/i.test(header.minimapa ?? ''),
     real: header.estilo === 'real',
+    wallRise: Number(header.muro) || null,
+    doubleLine: Number(header['doble línea']) || null,
     duelReach: Number(header.duelo) || Infinity,
     spawns: [first, partner].filter((s): s is Spot => s !== null),
     zones, pieces, refuges: [], sheltered: null,
   };
   if (city) fillFloors(map);
+  for (const { cx, cy, color, line } of blooms) {
+    const tree = map.structures.find((s) => s.kind === 'arbol' && cx >= s.cx && cx < s.cx + s.w && cy >= s.cy && cy < s.cy + s.h);
+    if (!tree) throw new Error(`Mapa ${id}, línea ${line}: no hay ningún árbol en ${cx},${cy}`);
+    tree.bloom = color;
+  }
   const clashes = pieces.flatMap((p) => settle(map, cars, p) ?? []);
   if (clashes.length > 0) throw new Error(`Mapa ${id}:\n  ${clashes.join('\n  ')}`);
   // En una ciudad con barrios, el color de cada auto sale de su lugar bien revuelto: dos vecinos rara vez coinciden.

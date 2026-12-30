@@ -3,6 +3,8 @@ import { CELL } from '../../config/balance';
 import type { Rng } from '../../core/rng';
 import { occupies, type Piece, type PieceKind } from '../../world/pieces';
 import type { CityPiece } from '../city/structures';
+import { casa, edificio, tienda } from '../cuarentena/buildings';
+import { comisaria } from '../cuarentena/police';
 import { ceiba, guayacan, jardinera, seto, tree } from './trees';
 import { vecindad } from './hillside';
 import { antena, comando, contenedor, restos, torrecaida } from './outpost';
@@ -84,6 +86,10 @@ export function paintBlock(ctx: Ctx, kind: CityPiece, w: number, h: number, rise
       renderAt(ctx, w / 2, h / 2, (scale) => renderMesh(armyTruck((long ? w : h) - 6, (long ? h : w) - 12, look), long ? 0 : Math.PI / 2, scale));
       return true;
     }
+    case 'edificio': edificio({ ctx, w, h, rise, look, rng }); return true;
+    case 'tienda': tienda({ ctx, w, h, rise, look, rng }); return true;
+    case 'casa': casa({ ctx, w, h, rise, look, rng }); return true;
+    case 'comisaria': comisaria({ ctx, w, h, rise, look, rng }); return true;
     default: return false;
   }
 }

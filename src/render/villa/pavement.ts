@@ -23,6 +23,9 @@ const GROUNDS: Readonly<Record<string, Partial<Ground>>> = {
   ladera: { cobble: 'losa', cobbleTint: 'rgba(120,92,62,0.17)', yard: 'tierra', yardTint: 'rgba(60,40,26,0.12)', walkTint: 'rgba(130,100,70,0.12)' },
   colonial: { yard: 'losa', yardTint: 'rgba(96,76,54,0.16)' },
   bosque: { yard: 'tierra' },
+  // Cuarentena: patios de concreto más grises que el andén, y la tierra pisada de la base militar.
+  patio: { yardTint: 'rgba(46,50,62,0.34)' },
+  base: { yard: 'tierra', yardTint: 'rgba(70,58,44,0.3)' },
 };
 
 /** Color del asfalto que asoma donde se borró la pintura de la calle, según el barrio. */
@@ -188,7 +191,7 @@ export class Pavement {
       for (let i = 1; i < lanes; i++) line(i / lanes, 'white');
       return;
     }
-    line(0.5, width >= 6 ? 'double' : 'white');
+    line(0.5, width >= (this.map.doubleLine ?? 6) ? 'double' : 'white');
     if (width >= 8) {
       line(0.25, 'white');
       line(0.75, 'white');

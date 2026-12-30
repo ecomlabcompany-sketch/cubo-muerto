@@ -41,7 +41,7 @@ export function painted(ctx: Ctx, x: number, y: number, w: number, h: number, co
 // ───────────────────────────── Techos ─────────────────────────────
 
 /** Bulto cuadrado sobre un techo: tapa, frente y sombra larga hacia la izquierda. */
-function lump(ctx: Ctx, x: number, y: number, w: number, d: number, tall: number, m: Matter): void {
+export function lump(ctx: Ctx, x: number, y: number, w: number, d: number, tall: number, m: Matter): void {
   const s = tall * 0.95;
   const r = Math.min(3, 0.26 * Math.min(w, d));
   tint(ctx, soft([[x, y], [x - s, y + s * 0.8], [x - s, y + d + tall + s * 0.5], [x + w - s, y + d + tall + s * 0.5], [x + w, y + d + tall], [x + w, y]], r), 'rgba(14,18,42,0.42)');
@@ -169,7 +169,7 @@ export function flatRoof(ctx: Ctx, x: number, y: number, w: number, d: number, r
 }
 
 /** Techo de teja a cuatro aguas con una claraboya al centro. */
-function hipRoof(ctx: Ctx, x: number, y: number, w: number, d: number, rng: Rng, glass = true): void {
+export function hipRoof(ctx: Ctx, x: number, y: number, w: number, d: number, rng: Rng, glass = true): void {
   const p = box(x, y, w, d);
   cover(ctx, p, { tex: 'teja' }, [rng.range(0, 90), rng.range(0, 90)]);
   ctx.save();
@@ -205,7 +205,7 @@ const TRADES = [['ROPA', '#b9403a'], ['CELULARES', '#2f6f9a'], ['RELOJERÍA', '#
   ['DISCOS', '#34383e'], ['PERFUMES', '#a8527a'], ['LOTERÍA', '#4f8a4a'], ['CORREO', '#c0803a']] as const;
 
 /** Toldo de lona a la calle: a rayas o liso, a veces rajado o descolgado de una punta. */
-function awning(ctx: Ctx, x: number, y: number, w: number, reach: number, color: string, rng: Rng, striped = rng.chance(0.5)): void {
+export function awning(ctx: Ctx, x: number, y: number, w: number, reach: number, color: string, rng: Rng, striped = rng.chance(0.5)): void {
   const droop = rng.chance(0.24) ? rng.range(4, 9) : 0;
   const p = soft([[x + 1, y], [x + w - 1, y], [x + w + 2, y + reach + droop], [x - 2, y + reach]], [1.4, 1.4, 2.6, 2.6]);
   fade(ctx, x - 3, y + reach - 1, w + 6, 9, 'rgba(12,10,24,0.55)', 'rgba(12,10,24,0)');
@@ -222,7 +222,7 @@ function awning(ctx: Ctx, x: number, y: number, w: number, reach: number, color:
 }
 
 /** Vitrina grande: el marco, los vidrios rotos y las repisas vacías al fondo. */
-function showcase(ctx: Ctx, x: number, base: number, w: number, tall: number, rng: Rng): void {
+export function showcase(ctx: Ctx, x: number, base: number, w: number, tall: number, rng: Rng): void {
   const y = base - tall;
   ctx.fillStyle = '#171315';
   ctx.fillRect(x, y, w, tall);

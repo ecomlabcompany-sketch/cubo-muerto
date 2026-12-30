@@ -7,7 +7,7 @@ import { BONE, INK, RED, type Theme } from '../config/palette';
 import { Rng } from '../core/rng';
 import { makeCanvas, makeSprite, type Sprite } from '../core/screen';
 import { Floor, type GameMap, type Structure, Tile, tileAt } from '../world/map';
-import { occupies, type Piece } from '../world/pieces';
+import { BLOOMS, occupies, type Piece } from '../world/pieces';
 import type { Refuge } from '../world/refuges';
 import { corner } from './city/paint';
 import { type CityPiece, LOOKS, OVERHANG, paintStructure, RISE, SHADE } from './city/structures';
@@ -16,6 +16,7 @@ import { INSIDE, OUTSIDE, paintPart, type RefugePart } from './refuge/parts';
 import { TALL } from './refuge/room';
 import { artOf, BLOCK_RISE, paintBlock, stands, type Strip, stripsOf, variantOf as looksOf } from './villa/catalog';
 import { rngOf } from './villa/flats';
+import { BLOOMING } from './villa/trees';
 
 /** Altura de los muros sobre la pantalla. */
 export const WALL_RISE = 17;
@@ -71,7 +72,7 @@ function split(map: GameMap): WallPiece[] {
     const city = style in RISE;
     pieces.push({
       cx, cy, w, h, style, variant, baseY: (cy + h) * CELL,
-      rise: city ? (map.real ? BLOCK_RISE[style as CityPiece] : undefined) ?? RISE[style as CityPiece] : WALL_RISE, shade: city ? SHADE[style as CityPiece] : WALL_RISE,
+      rise: city ? (style === 'muro' && map.wallRise ? map.wallRise : map.real ? BLOCK_RISE[style as CityPiece] : undefined) ?? RISE[style as CityPiece] : WALL_RISE, shade: city ? SHADE[style as CityPiece] : WALL_RISE,
     });
   };
   const walled = map.theme === 'ciudad';
@@ -128,12 +129,12 @@ function split(map: GameMap): WallPiece[] {
 }
 
 /** Variante de una construcción. Depende solo de su lugar: mover una no cambia las demás. */
-function variantOf(map: GameMap, { kind, cx, cy }: Structure): number {
+function variantOf(map: GameMap, { kind, cx, cy, bloom }: Structure): number {
   const rng = new Rng(Math.imul(cx, 73856093) ^ Math.imul(cy, 19349663) ^ CITY_SEED);
   const floor = map.floors[cy * map.cols + cx];
   // Las carpas de la plaza son médicas y las demás, militares. Los árboles van en maceta fuera del pasto.
   if (kind === 'carpa') return floor === Floor.Plaza ? 0 : 1;
-  if (kind === 'arbol') return rng.int(9) * 2 + (floor === Floor.Grass ? 0 : 1);
+  if (kind === 'arbol') return (bloom ? BLOOMING + BLOOMS.indexOf(bloom) : rng.int(9)) * 2 + (floor === Floor.Grass ? 0 : 1);
   return rng.int(5040);
 }
 

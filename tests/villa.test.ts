@@ -16,11 +16,11 @@ const QUARANTINE = MAPS.find((m) => m.id === 'cuarentena')!;
 const isGas = (o: Obstacle): boolean => o.car?.kind === 'surtidor' || o.car?.kind === 'tanque';
 
 describe('Villa Guayacán', () => {
-  it('es el mapa 20, con el doble de superficie que Cuarentena, minimapa y el único dibujo realista', () => {
+  it('es el mapa 20, con el doble de superficie que Cuarentena, minimapa y dibujo realista, como las dos ciudades y nadie más', () => {
     expect(MAPS.indexOf(CITY)).toBe(19);
     expect(CITY.cols * CITY.rows).toBe(2 * QUARANTINE.cols * QUARANTINE.rows);
     expect(CITY.minimap).toBe(true);
-    expect(MAPS.filter((m) => m.real)).toEqual([CITY]);
+    expect(MAPS.filter((m) => m.real).map((m) => m.id)).toEqual([QUARANTINE.id, CITY.id]);
   });
 
   it('los zombies entran solo por las orillas, y por los cuatro lados', () => {

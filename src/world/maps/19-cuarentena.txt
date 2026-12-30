@@ -1,5 +1,8 @@
 nombre: Cuarentena
 tema: ciudad
+estilo: real
+muro: 20
+doble línea: 5
 minimapa: sí
 duelo: 40
 ---
@@ -84,6 +87,55 @@ E_______________________,,......==..........q>........==..................JJJ...
 #:::::::::::::::::::::::,,......,,____________________,,......,,__oo________________,,......,,:::::::::::::::::::::#
 ###########################EEEE##########################EEEE##########################EEEE#########################
 ---
+// Barrios: código, nombre, colores del suelo y rectángulos (columna,fila anchoxalto). Sus orillas van por la mitad de las calles.
+barrio Q1 "Casas del norte" suelo=tribuna 1,1 28x15
+barrio Q2 "Comisaría" suelo=patio 29,1 30x15
+barrio Q3 "Hospital" suelo=patio 59,1 30x15
+barrio Q4 "Base militar" suelo=base 89,1 26x39
+barrio Q5 "Apartamentos del oeste" suelo=patio 1,16 28x24
+barrio Q6 "Cuadra de las tiendas" suelo=patio 29,16 30x24
+barrio Q7 "Parqueadero" suelo=patio 59,16 30x24
+barrio Q8 "Mercado" suelo=patio 1,40 28x24
+barrio Q9 "Plaza" suelo=patio 29,40 60x24
+barrio Q10 "Taller" suelo=patio 89,40 26x24
+barrio Q11 "Casas del sur" suelo=tribuna 1,64 28x15
+barrio Q12 "Centro viejo" suelo=patio 29,64 30x15
+barrio Q13 "Hotel y banco" suelo=patio 59,64 30x15
+barrio Q14 "Parque" suelo=bosque 89,64 26x15
+
+// Guayacanes: los árboles de letra que están en flor. Los demás son verdes.
+florece amarillo 6,13 ; 8,2 ; 20,35 ; 44,36 ; 43,45 ; 103,45 ; 38,49 ; 62,51 ; 47,67
+florece rosa 23,9 ; 38,20 ; 64,9 ; 22,28 ; 67,36 ; 42,58 ; 44,56 ; 54,55 ; 73,45 ; 111,72
+
+// Lo que quedó en el piso. Todo va pintado: no estorba ni a quien camina ni a las balas. Con `semilla`, dos iguales no se repiten.
+// Comisaría
+puestos 36,8 6x3 paso=3
+puestos 43,8 6x3 paso=3
+combate 40,7 5x2 semilla=11
+combate 47,10 5x3 sangre=0 semilla=12
+papeles 49,7 3x3 semilla=13
+cascotes 37,7 4x1 semilla=14
+// Cruce del noroeste
+frenada 24,16 8x2 giro=-12
+combate 29,14 5x3 giro=24 semilla=21
+pintada 29,21 3x2 texto=PARE
+cascotes 27,11 3x1 semilla=22
+papeles 33,18 3x2 semilla=23
+// Casas del norte y refugio de armas
+combate 11,10 4x3 giro=70 semilla=31
+cascotes 2,7 4x1 semilla=32
+papeles 17,12 4x2 semilla=33
+// Cuadra de las tiendas
+cascotes 34,27 5x2 semilla=41
+papeles 40,27 5x3 semilla=42
+combate 46,27 5x3 semilla=43
+compras 48,35 5x1
+papeles 34,35 3x2 semilla=44
+combate 38,37 6x3 giro=-10 sangre=0 semilla=45
+hollin 44,40 5x4
+frenada 49,38 8x3 giro=186
+cascotes 53,34 2x3 semilla=46
+
 // Refugios: solo existen contra zombies. En Duelo el mapa sigue como está arriba.
 refugio armas 9,2 8x7
 refugio explosivos 9,66 8x7
