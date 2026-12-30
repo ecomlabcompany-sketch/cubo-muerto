@@ -82,6 +82,12 @@ describe('Cuarentena con el dibujo de Villa Guayacán', () => {
     expect(twins).toEqual([]);
   });
 
+  it('lo que pide distinto en el encabezado es solo suyo: Villa Guayacán y los demás siguen con lo normal', () => {
+    const asks = ({ wallRise, doubleLine, variety, loadsAll, ahead }: typeof CITY): unknown => [wallRise, doubleLine, variety > 0, loadsAll, ahead];
+    expect(asks(CITY)).toEqual([RISE.muro, 5, true, true, 5]);
+    for (const m of MAPS) if (m !== CITY) expect(asks(m), m.name).toEqual([null, null, false, false, 0]);
+  });
+
   it('avisa si se le pide flor a algo que no es un árbol, o de un color que no hay', () => {
     const add = (line: string) => () => parseMap('cuarentena', `${source}\n${line}\n`);
     expect(add('florece rosa 23,9')).not.toThrow();

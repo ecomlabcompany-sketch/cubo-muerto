@@ -1,9 +1,9 @@
 /**
  * Talleres: dibujan en otros hilos lo que las ciudades van a necesitar y las posturas de enemigos y equipos, para que la partida nunca
  * se detenga a pintar. Cada hilo corre este mismo programa (ver main.ts), así que sus dibujos son idénticos a los que se harían
- * aquí, menos en una cosa: fuera de la página, el navegador no suaviza el borde de los recortes (`clip`). Por eso las piezas de
- * una ciudad de cartón que los usan se devuelven sin pintar, y las hace la página. Si el navegador no permite otros hilos, `open` es falso y
- * cada quien dibuja lo suyo, como en los demás mapas.
+ * aquí, menos en una cosa: fuera de la página, el navegador no suaviza el borde de los recortes (`clip`). Por eso las piezas de una
+ * ciudad de cartón que los usan se devuelven sin pintar, y las hace la página. Si el navegador no permite otros hilos, `open` es falso
+ * y cada quien dibuja lo suyo, como en los demás mapas.
  */
 import { THEMES } from '../config/palette';
 import { clamp } from '../core/math';

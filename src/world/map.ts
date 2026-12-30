@@ -132,8 +132,8 @@ export interface GameMap {
   /** Con `variedad: n`, las cosas pequeñas tienen muchos más dibujos. `n` los reparte: se elige para que dos vecinas no se repitan. */
   variety: number;
   /**
-   * Con `carga: completa`, la barra de carga espera a que estén pintados todo el suelo y todos los autos, y así no se pintan en plena
-   * partida. El suelo queda guardado comprimido. Es para ciudades que no sean enormes.
+   * Con `carga: completa`, el suelo de toda la ciudad se pinta una sola vez, desde los menús o en los primeros segundos, y queda guardado
+   * comprimido: volver a verlo ya no cuesta. Es para ciudades que no sean enormes.
    */
   loadsAll: boolean;
   /** Con `adelanto: n`, cuántas casillas se adelanta el dibujo de la ciudad a lo que se ve. Menos es menos memoria; 0 deja lo normal. */

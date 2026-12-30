@@ -1,8 +1,8 @@
 /**
  * Explorador de las ciudades: mira qué falta por dibujar alrededor de lo que muestran las vistas y se lo encarga al taller, lo más
- * cercano primero. Con él, una ciudad realista nunca se dibuja en el hilo de la partida. Cuarentena, que es la más chica, además pinta
- * todo su suelo antes de empezar y lo guarda comprimido. En una ciudad de cartón, lo que no alcance a llegar se pinta en el momento, y
- * hay piezas que el taller devuelve porque no le saldrían iguales.
+ * cercano primero. Con él, una ciudad realista nunca se dibuja en el hilo de la partida. De Cuarentena, que es la más chica, además
+ * adelanta todo el suelo y lo guarda comprimido: después ya no se pinta, solo se abre. En una ciudad de cartón, lo que no alcance a
+ * llegar se pinta en el momento, y hay piezas que el taller devuelve porque no le saldrían iguales.
  */
 import { CAR, CELL } from '../config/balance';
 import type { World } from '../modes/world';
@@ -74,20 +74,14 @@ export class Scout {
     this.desk = desk;
   }
 
-  /** ¿Se carga la ciudad completa? Solo antes de empezar: si la pantalla cambia de tamaño a mitad de partida, basta con lo cercano. */
-  private get whole(): boolean {
-    return this.world.map.loadsAll && this.world.time === 0;
-  }
-
   /** Cuánto falta para poder empezar. */
   pendingIn(views: readonly View[]): number {
-    return this.lacking(views, DOORSTEP, this.whole ? Infinity : DOORSTEP).length;
+    return this.lacking(views, DOORSTEP).length;
   }
 
   /** Encarga lo que está por verse, de a poco: así el orden sigue valiendo aunque el jugador cambie de rumbo. `waiting`: la partida no corre. */
   order(views: readonly View[], waiting = false): void {
-    const { real, ahead } = this.world.map;
-    const { whole } = this;
+    const { real, ahead, loadsAll } = this.world.map;
     const { ordered, own } = this.desk;
     own.shift()?.(); // de a una por vez
     if (!workshop.open) return;
@@ -96,10 +90,11 @@ export class Scout {
     this.trim(near ? views[0] : null, reach);
     this.unstow(views, reach, waiting);
     if (!workshop.hasRoom(true, real)) return;
-    // Con todo lo cercano listo, sigue con los autos del resto de la ciudad: son lo que más tarda y ocupan poco.
-    for (const { key, away, job, keep, paint } of this.lacking(views, reach, Infinity)) {
+    // Con todo lo cercano listo, sigue con los autos del resto de la ciudad y con el suelo por guardar: son lo que más tarda y ocupan poco.
+    // En los menús, con todos los hilos; en plena partida, de a uno.
+    for (const { key, away, job, keep, paint } of this.lacking(views, reach, true)) {
       if (ordered.has(key) || this.shelf.ground.isStowed(key)) continue;
-      if (!workshop.hasRoom(away <= (!waiting ? DOORSTEP : whole ? Infinity : reach), real)) return;
+      if (!workshop.hasRoom(away <= (!waiting ? DOORSTEP : loadsAll ? Infinity : reach), real)) return;
       ordered.add(key);
       workshop.order(this.world.map, this.shelf.scale, job, (list, packed) => {
         const done = (): void => { ordered.delete(key); };
@@ -151,8 +146,8 @@ export class Scout {
     return ([2, 1, 0] as const).find((w) => w <= wear && this.shelf.props.hasCar(kind, carLook(o), w, dir)) ?? null;
   }
 
-  /** Lo que falta hasta `reach` unidades de lo que muestran las vistas, y los autos hasta `carReach`. */
-  private lacking(views: readonly View[], reach: number, carReach = reach): Lack[] {
+  /** Lo que falta hasta `reach` unidades de lo que muestran las vistas. Con `beyond`, además, los autos y el suelo por guardar de toda la ciudad. */
+  private lacking(views: readonly View[], reach: number, beyond = false): Lack[] {
     const { world, pieces, shelf: { ground, walls, props } } = this;
     const list = new Map<string, Lack>();
     const add = (key: string, away: number, job: Job, keep: Lack['keep'], paint?: () => void): void => {
@@ -165,8 +160,9 @@ export class Scout {
         if (packed) ground.stow(key, packed);
       }, () => ground.paint(cx, cy));
     }
-    // El resto del suelo, solo para guardarlo.
-    if (this.whole) for (const { cx, cy, key } of ground.unstowed()) add(key, reach, { what: 'chunk', cx, cy, pack, bare: true }, (_none, packed) => ground.stow(key, packed!));
+    if (beyond && pack) {
+      for (const { cx, cy, key } of ground.unstowed()) add(key, reach, { what: 'chunk', cx, cy, pack, bare: true }, (_none, packed) => ground.stow(key, packed!));
+    }
     pieces.forEach((p, index) => {
       const side = p.strip ? Math.max(OVERHANG, p.strip.left, p.strip.right) : OVERHANG;
       const away = awayFrom(views, p.cx * CELL - side, p.cy * CELL - p.rise - OVERHANG, (p.cx + p.w) * CELL + side, p.baseY + (p.strip?.below ?? OVERHANG));
@@ -177,7 +173,7 @@ export class Scout {
     for (const o of world.terrain.obstacles) {
       if (!o.car || !world.map.real) continue; // los de cartón se dibujan en un instante
       const away = awayFrom(views, o.x - CAR_SIDE, o.y - CAR_SIDE, o.x + CAR_SIDE, o.y + CAR_SIDE);
-      if (away > carReach) continue;
+      if (away > reach && !beyond) continue;
       const { kind, dir } = o.car;
       const look = carLook(o);
       const wear = carWear(o);
