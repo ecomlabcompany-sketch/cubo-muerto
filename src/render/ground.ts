@@ -1,4 +1,4 @@
-/** Suelo: el tapete de corte, las sombras fijas de los muros y las manchas que quedan para siempre. */
+/** Suelo: el tapete de corte y las sombras fijas de los muros. */
 import { CELL } from '../config/balance';
 import { INK, type Theme, THEMES } from '../config/palette';
 import { Rng } from '../core/rng';
@@ -36,7 +36,7 @@ export interface View {
   h: number;
 }
 
-const eachChunk = (v: View, visit: (cx: number, cy: number) => void): void => {
+export const eachChunk = (v: View, visit: (cx: number, cy: number) => void): void => {
   for (let cy = Math.floor(v.y / CHUNK); cy * CHUNK < v.y + v.h; cy++) {
     for (let cx = Math.floor(v.x / CHUNK); cx * CHUNK < v.x + v.w; cx++) visit(cx, cy);
   }
@@ -363,50 +363,4 @@ function makeSpeckle(): HTMLCanvasElement {
     ctx.fillRect(rng.int(140), rng.int(140), 1 + rng.int(2), 1);
   }
   return canvas;
-}
-
-/** Trozos manchados que se guardan a la vez: unos 106 MB. Son los que caben en Cuarentena, así que solo se nota en mapas mayores. */
-const MAX_STAINED = 96;
-
-/**
- * Capa de manchas: sangre, quemaduras y restos se estampan una sola vez, así que
- * dibujar cuesta lo mismo con diez bajas que con mil.
- */
-export class Decals {
-  /** El último visto queda al final: cuando no caben más, se limpia el que lleva más tiempo sin verse. */
-  private readonly chunks = new Map<string, [HTMLCanvasElement, CanvasRenderingContext2D]>();
-  private readonly scale: number;
-
-  constructor(scale: number) {
-    this.scale = Math.min(scale, 1.5);
-  }
-
-  draw(ctx: CanvasRenderingContext2D, view: View): void {
-    eachChunk(view, (cx, cy) => {
-      const key = `${cx},${cy}`;
-      const chunk = this.chunks.get(key);
-      if (!chunk) return;
-      ctx.drawImage(chunk[0], cx * CHUNK, cy * CHUNK, CHUNK, CHUNK);
-      this.chunks.delete(key);
-      this.chunks.set(key, chunk);
-    });
-  }
-
-  /** Estampa algo centrado en (x, y) que cabe en un radio r. */
-  stamp(x: number, y: number, r: number, paint: (ctx: CanvasRenderingContext2D) => void): void {
-    const s = this.scale;
-    eachChunk({ x: x - r, y: y - r, w: r * 2, h: r * 2 }, (cx, cy) => {
-      const key = `${cx},${cy}`;
-      let chunk = this.chunks.get(key);
-      if (!chunk) {
-        chunk = makeCanvas(CHUNK * s, CHUNK * s);
-        this.chunks.set(key, chunk);
-        if (this.chunks.size > MAX_STAINED) this.chunks.delete(this.chunks.keys().next().value!);
-      }
-      const ctx = chunk[1];
-      ctx.setTransform(s, 0, 0, s, (x - cx * CHUNK) * s, (y - cy * CHUNK) * s);
-      ctx.globalAlpha = 1;
-      paint(ctx);
-    });
-  }
 }

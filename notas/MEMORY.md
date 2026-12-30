@@ -26,6 +26,7 @@
 - [Monedas iniciales](monedas-iniciales.md) — casilla en la tarjeta del mapa para escribir de 0 a 999.999, ya integrada; sus siete respuestas (récord siempre cuenta, vuelve a 500 al abrir) y qué decidí yo
 - [Velocidad, M16 y vidas](ajustes-velocidad-m16-y-vidas.md) — ajustes del 2026-12-27, ya integrados: correr 25 % menos, M16 a 2.000 con una ráfaga por toque, AK-47 a 2.500, revivir sin límite; qué eligió y qué decidí yo
 - [Cuarentena realista](cuarentena-realista.md) — mapa 19 con el estilo de Villa, ya integrado el 2026-12-30: qué decidió, qué decidí yo, qué se midió; nadie la ha jugado a mano
+- [Manchas que se borran](manchas-que-se-borran.md) — sangre, marcas, quemaduras y restos duran 60 s y se desvanecen, ya integrado el 2026-12-30: qué eligió, qué decidí yo y dónde se ajusta
 - [Respaldo en GitHub](respaldo-en-github.md) — al terminar cada cambio, commit y push sin que lo pida; el repositorio es público
 
 - [Ideas como jugador y mapas nuevos](ideas-jugador-y-mapas.md) — revisión del 2026-12-29: qué le falta a la partida, ideas de reglas y mapas por valor; mapas 21 a 23 ya integrados, el resto por decidir

@@ -11,9 +11,9 @@ import { LIFT } from './blocks';
 import { CONVICT_LIFE } from './convict';
 import { FALL } from './convict-moves';
 import { shade } from './color';
+import type { Decals } from './decals';
 import { ZOMBIE_LOOKS } from './figures';
 import { Flames } from './flames';
-import type { Decals } from './ground';
 import { RIFLE_TIP } from './guns';
 import { SHARDS } from './molotov';
 import { CAP, FLAVORS } from './sodas';
@@ -552,15 +552,16 @@ export class Fx {
   }
 
   private settle(p: Particle): void {
-    const r = p.size;
+    // La partícula se vuelve a usar para otra cosa: lo suyo se anota aparte.
+    const { kind, size: r, color, angle } = p;
     this.decals.stamp(p.x, p.y, r * 2 + 2, (ctx) => {
-      ctx.globalAlpha = p.kind === P.Drop ? 0.7 : 0.85;
-      if (p.kind === P.Drop) {
-        ctx.fillStyle = p.color;
+      ctx.globalAlpha = kind === P.Drop ? 0.7 : 0.85;
+      if (kind === P.Drop) {
+        ctx.fillStyle = color;
         ctx.beginPath();
         ctx.ellipse(0, 0, r * 1.2, r * 0.9, 0, 0, TAU);
         ctx.fill();
-      } else paintCube(ctx, 0, 0, r, p.angle, p.color, 0.74);
+      } else paintCube(ctx, 0, 0, r, angle, color, 0.74);
     });
   }
 
@@ -569,6 +570,7 @@ export class Fx {
   update(dt: number): void {
     this.shake = this.shake < 0.05 ? 0 : this.shake * Math.exp(-9 * dt);
     this.flames.update(dt);
+    this.decals.update(dt);
     const { particles } = this;
     for (let i = particles.count - 1; i >= 0; i--) {
       const p = particles.items[i];
