@@ -36,4 +36,11 @@ Ver [[fluidez-y-otros-hilos]], [[suelo-sin-cuadricula]] y [[apoyo-en-helicoptero
 
 **En Villa Guayacán la partida no corre mientras se ve la barra de carga:** antes de contar cuadros, esperar a que `match.view.opening` sea falso (con `loop.advance(0)` y pausas) y llamar a `scene.scout.order(viewports, true)` antes de mirar `pendingIn`. Sin eso las huellas salen corridas y parecen diferencias.
 
+**Lo que se afinó el 2026-12-30**, con [[cuarentena-realista]]:
+- **Trampas a propósito.** Antes de creer un «todo igual», meter una diferencia mínima y ver que la prueba la marca: un píxel un punto más rojo, un jugador corrido una millonésima, una casilla de suelo distinta.
+- **Villa entera por zonas.** Recorrerla en cuadros a densidad 1 y sumar los puntos de cada uno: 1.295 huellas en medio minuto, y cubre lo que las escenas no muestran.
+- **Fluidez.** Las versiones que se comparan deben usar el mismo perfil de navegador ya usado, por turnos de ida y de vuelta, y pasar por el menú unos 12 segundos: con menos, los hilos siguen pintando la ciudad y parece que el juego es más lento. No correr nada más mientras tanto, ni siquiera comandos cortos.
+- **De dónde sale una diferencia.** Medir cada parte del cuadro (envolviendo `scene.draw`, `ground.draw`, `scout.order`, el marcador). Si sube todo un poco, también lo que no cambió, no es el dibujo: son los hilos ocupados.
+- **Al cambiar el aspecto de un mapa,** sacar cada clase de pieza con el borde de sus casillas marcado, antes y después. Así aparecieron dos que a simple vista pasaron: la basura, que dejaba media casilla vacía donde se chocaba con nada, y las barreras en columna, que se veían sueltas.
+
 **Desconfiar de «todo igual»:** si algo debía cambiar y la comparación no lo marca, revisar que los valores no sean el mismo error en los dos lados (pasó el 2026-12-27 con las páginas de instrucciones: hay que abrirlas antes de `endMatch`, que vacía los menús).

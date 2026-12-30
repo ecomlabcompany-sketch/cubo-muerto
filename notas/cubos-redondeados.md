@@ -11,7 +11,7 @@ El 2026-12-26 pidió que el juego dejara de verse «tan pixelado»: cubos redond
 
 **Lo que él fijó:** letras, títulos, menús y marcador no se tocan; el contorno negro, igual de grueso; las rayas siguen siendo rayas; la fluidez manda. No subir la resolución interna: ya se probó y casi no se nota.
 
-**Lo que decidí yo y él no ha comentado:** en Villa Guayacán el redondeo es leve, para que siga realista (unas 4 unidades en los edificios, contra 8,5 en Cuarentena); el casco de la tanqueta conserva sus planchas rectas; el muro perimetral de la villa y las graderías siguen en ángulo recto porque son piezas continuas; las figuras dentro de los menús también se redondearon.
+**Lo que decidí yo y él no ha comentado:** en Villa Guayacán el redondeo es leve, para que siga realista (unas 4 unidades en los edificios, contra 8,5 en la Cuarentena de cartón; desde el 2026-12-30 Cuarentena también va leve); el casco de la tanqueta conserva sus planchas rectas; el muro perimetral de la villa y las graderías siguen en ángulo recto porque son piezas continuas; las figuras dentro de los menús también se redondearon.
 
 **Descartado con datos:** trazar las figuras en el lienzo con curvas (ahoga la gráfica; por eso todas se calculan punto por punto), redondear cada cuadrito de `pixels()` (deshace las letras FBI) y una línea blanca de brillo en las aristas (parecía una raya; ahora la luz cambia poco a poco).
 
@@ -19,4 +19,4 @@ El 2026-12-26 pidió que el juego dejara de verse «tan pixelado»: cubos redond
 
 **Why:** lo aprobó viendo la muestra; cualquier cambio de nivel necesita otra muestra.
 
-**How to apply:** lo nuevo hecho con bloques sale redondeado solo. Para formas planas, `shapes.ts` en Cuarentena y `slab`, `soft` y `nip` de `villa/masonry.ts` en la villa; nunca `clip`. Ver [[fluidez-y-otros-hilos]], [[ciudades-nuevas]] y [[comprobar-que-nada-mas-cambio]].
+**How to apply:** lo nuevo hecho con bloques sale redondeado solo. Para formas planas en las dos ciudades, `slab`, `soft` y `nip` de `villa/masonry.ts`; para lo demás, `shapes.ts`. Nunca `clip`. Ver [[fluidez-y-otros-hilos]], [[ciudades-nuevas]] y [[comprobar-que-nada-mas-cambio]].

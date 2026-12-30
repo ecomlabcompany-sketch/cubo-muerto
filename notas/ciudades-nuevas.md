@@ -21,7 +21,7 @@ El 2026-12-24 pidió un prompt para que una sesión nueva diseñe tres ciudades 
 - Esta vez quiere **solo láminas**, no la página interactiva de otras veces.
 - Pedirá los cambios **abriendo sesiones nuevas en este proyecto y escribiéndolos**. Por eso mapas y dibujos deben quedar en el proyecto, nunca en carpetas temporales.
 - Volvió a elegir zombies **solo por las orillas**, sabiendo que en el centro el primero tarda más de 50 segundos.
-- Lo que más le falta a Cuarentena, según dijo: edificios más variados y escenas que cuenten algo. Marcó también callejones, estadio recorrible y gasolinera que explota.
+- Lo que más le faltaba a Cuarentena, según dijo: edificios más variados y escenas que cuenten algo. Desde el 2026-12-30 tiene este mismo estilo ([[cuarentena-realista]]): lo que se cambie en `src/render/villa/` se ve en las dos. Marcó también callejones, estadio recorrible y gasolinera que explota.
 - **No** marcó mobiliario en las aceras, movimiento nuevo, glorietas, calles curvas, puentes por encima, centro comercial, parque de diversiones, cosas que se rompen ni tren: no añadirlos por cuenta propia.
 
 **Decidí yo, y se lo conté al entregar:** el agua del puerto frena a quien camina pero deja pasar las balas, el metro elevado se ve transparente (en el estilo realista es de concreto y se aclara donde hay alguien debajo), las escenas van sin figuras humanas, el minimapa ocupa lo mismo que hoy, y la idea de cada ciudad. Si opina, manda lo que diga.
