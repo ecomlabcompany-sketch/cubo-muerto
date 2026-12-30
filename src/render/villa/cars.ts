@@ -3,7 +3,7 @@ import { clamp } from '../../core/math';
 import { Rng } from '../../core/rng';
 import type { CarKind } from '../../world/map';
 import type { Wear } from '../city/vehicles';
-import { grain, Mesh, rough, type Skin, type V3 } from './mesh';
+import { grain, Mesh, NOISE, ROUGH, roughen, type Skin, SPOT, stir, type V3 } from './mesh';
 
 type Shape = 'sedan' | 'compacto' | 'camioneta' | 'furgon';
 
@@ -55,8 +55,13 @@ const smooth = (rows: readonly Row[], n: number): Row[] => {
   return out;
 };
 
+const away = (a: number, b: number): number => Math.sqrt(a * a + b * b);
+
 const set = (out: Float32Array, r: number, g: number, b: number, shine = 0): void => {
-  [out[0], out[1], out[2], out[3]] = [r, g, b, shine];
+  out[0] = r;
+  out[1] = g;
+  out[2] = b;
+  out[3] = shine;
 };
 const rubber: Skin = (x, y, z, _a, _b, _c, out) => {
   const v = 34 + grain(x * 1.7, y * 1.7, z * 1.7) * 22;
@@ -87,7 +92,7 @@ function lookOf(kind: CarKind, look: number): CarLook {
 }
 
 /** Modelos que se conservan a la vez. */
-const KEPT = 12;
+const KEPT = 3;
 const cache = new Map<string, Mesh>();
 
 /** Modelo de un auto. Con `wear` 1 está golpeado y con 2, quemado. */
@@ -98,7 +103,11 @@ export function carMesh(kind: CarKind, look: number, wear: Wear): Mesh {
   else mesh = build(lookOf(kind, look), look * 31 + kind.length * 7, wear);
   cache.set(key, mesh);
   // El dibujo ya queda guardado aparte: basta con tener a mano los últimos modelos.
-  if (cache.size > KEPT) cache.delete(cache.keys().next().value!);
+  if (cache.size > KEPT) {
+    const [oldest] = cache.keys();
+    cache.get(oldest)!.release();
+    cache.delete(oldest);
+  }
   return mesh;
 }
 
@@ -136,18 +145,47 @@ function build({ shape, paint, trim }: CarLook, seed: number, wear: Wear): Mesh 
   const crack = { x: rng.range(-7, 7), y: (g.front[0] + g.front[1]) / 2 + rng.range(-1.6, 1.6), on: wear === 1 || rng.chance(0.2) };
   const bed: readonly [number, number] | null = shape === 'camioneta' ? [-29.8, -7] : null;
   const tilt = rng.range(0, 40);
+  // Lo que se pregunta en cada píxel, en variables sueltas: aquí se va casi todo el tiempo de pintar un auto.
+  const { front: [frontA, frontB], back: rearGlass, sides, doors, axles } = g;
+  const [noseY, tailY] = [rows[rows.length - 1][0][1] - 3.4, rows[0][0][1] + 1.6];
+  /** ¿Cae a menos de `reach` de la junta de una puerta? */
+  const byDoor = (y: number, reach: number): boolean => {
+    for (let i = 0; i < doors.length; i++) if (Math.abs(y - doors[i]) < reach) return true;
+    return false;
+  };
+  const byWindow = (y: number): boolean => {
+    for (let i = 0; i < sides.length; i++) if (y > sides[i][0] && y < sides[i][1]) return true;
+    return false;
+  };
+  const byHandle = (y: number): boolean => {
+    for (let i = 0; i < doors.length; i++) if (y > doors[i] - 3.6 && y < doors[i] - 1.4) return true;
+    return false;
+  };
 
-  const body: Skin = (x, y, z0, nx, ny, nz, out) => {
-    const z = z0 - drop;
+  const quick = (out: Float32Array): void => {
+    const x = SPOT[0];
+    const y = SPOT[1];
+    const z = SPOT[2] - drop;
+    const nx = SPOT[3];
+    const ny = SPOT[4];
+    const nz = SPOT[5];
     const ax = Math.abs(x);
-    const n1 = grain(x * 0.16 + tilt, y * 0.16, z * 0.2);
-    const n2 = grain(x * 0.7 + tilt, y * 0.7, z * 0.7);
+    NOISE[0] = x * 0.16 + tilt;
+    NOISE[1] = y * 0.16;
+    NOISE[2] = z * 0.2;
+    stir();
+    const n1 = NOISE[3];
+    NOISE[0] = x * 0.7 + tilt;
+    NOISE[1] = y * 0.7;
+    NOISE[2] = z * 0.7;
+    stir();
+    const n2 = NOISE[3];
     const side = Math.abs(nx) > 0.62;
     // Vidrios y huecos.
     const roofLine = z > 12.8;
-    const wind = nz > 0.2 && !side && y > g.front[0] && y < g.front[1] && ax < 11.4 && z > 13.4;
-    const rear = g.back !== null && !side && y > g.back[0] && y < g.back[1] && ax < 10.6 && z > 13.6;
-    const lateral = side && roofLine && z < 21 + (shape === 'furgon' ? 3 : 0) && g.sides.some(([a, b]) => y > a && y < b);
+    const wind = nz > 0.2 && !side && y > frontA && y < frontB && ax < 11.4 && z > 13.4;
+    const rear = rearGlass !== null && !side && y > rearGlass[0] && y < rearGlass[1] && ax < 10.6 && z > 13.6;
+    const lateral = side && roofLine && z < 21 + (shape === 'furgon' ? 3 : 0) && byWindow(y);
     if (wind || rear || lateral) {
       if (burnt) { set(out, 17, 14, 13); return; }
       let v = 0.9 + n1 * 0.25;
@@ -169,7 +207,7 @@ function build({ shape, paint, trim }: CarLook, seed: number, wear: Wear): Mesh 
       return;
     }
     // Guardafangos: el arco oscuro sobre cada rueda.
-    if (side || z < 7) for (const a of g.axles) if (Math.hypot(y - a, z - 4.4) < 6.4 && ax > 9) { set(out, 20, 17, 16); return; }
+    if (ax > 9 && z < 11 && (side || z < 7)) for (let i = 0; i < 2; i++) if (away(y - axles[i], z - 4.4) < 6.4) { set(out, 20, 17, 16); return; }
     if (bed && nz > 0.6 && y > bed[0] && y < bed[1] && ax < 11.8) {
       const rib = Math.abs(((x * 0.42 + 40) % 1) - 0.5) < 0.12 ? 0.72 : 1;
       const v = (burnt ? 0.42 : 0.9) * rib * (0.7 + n2 * 0.5) * (ax > 10.6 || y > bed[1] - 1.4 || y < bed[0] + 1.2 ? 0.45 : 1);
@@ -179,23 +217,37 @@ function build({ shape, paint, trim }: CarLook, seed: number, wear: Wear): Mesh 
     if (burnt) {
       // Quemado: óxido vivo, ceniza y tizne.
       const v = 0.7 + n2 * 0.55;
-      const rust = clamp((rough(x * 0.16 + tilt, y * 0.13, z * 0.2) - 0.42) * 5, 0, 1);
-      const ash = clamp((rough(x * 0.2, y * 0.2 + 60, z * 0.2) - 0.6) * 6, 0, 0.55) * Math.max(0, nz);
-      let [r, gg, b] = [46 + (106 - 46) * rust, 41 + (62 - 41) * rust, 38 + (41 - 38) * rust];
-      [r, gg, b] = [r + (132 - r) * ash, gg + (127 - gg) * ash, b + (120 - b) * ash];
-      if (g.doors.some((d) => side && Math.abs(y - d) < 0.3)) [r, gg, b] = [12, 10, 10];
-      set(out, r * v, gg * v, b * v);
+      ROUGH[0] = x * 0.16 + tilt;
+      ROUGH[1] = y * 0.13;
+      ROUGH[2] = z * 0.2;
+      ROUGH[3] = 0.42;
+      roughen();
+      const rust = clamp((ROUGH[4] - 0.42) * 5, 0, 1);
+      ROUGH[0] = x * 0.2;
+      ROUGH[1] = y * 0.2 + 60;
+      ROUGH[2] = z * 0.2;
+      ROUGH[3] = 0.6;
+      if (nz > 0) roughen();
+      const ash = nz > 0 ? clamp((ROUGH[4] - 0.6) * 6, 0, 0.55) * nz : 0;
+      if (side && byDoor(y, 0.3)) { set(out, 12 * v, 10 * v, 10 * v); return; }
+      const r = 46 + (106 - 46) * rust;
+      const gg = 41 + (62 - 41) * rust;
+      const b = 38 + (41 - 38) * rust;
+      set(out, (r + (132 - r) * ash) * v, (gg + (127 - gg) * ash) * v, (b + (120 - b) * ash) * v);
       return;
     }
     // Luces, parrilla y defensas.
-    const [front, back] = [y > rows[rows.length - 1][0][1] - 3.4, y < rows[0][0][1] + 1.6];
+    const front = y > noseY;
+    const back = y < tailY;
     if (front && z > 6.4 && z < 10.6 && ax > 7.2 && ny > 0.1) { set(out, wear === 1 && x > 0 ? 60 : 214, wear === 1 && x > 0 ? 56 : 208, wear === 1 && x > 0 ? 50 : 184, 0.9); return; }
     if (front && z > 5.6 && z < 9.6 && ax < 6.6 && ny > 0.3) { const v = Math.abs((z * 1.1) % 1 - 0.5) < 0.2 ? 26 : 52; set(out, v, v, v, 0.3); return; }
     if (back && z > 7 && z < 11.6 && ax > 7.6) { set(out, 138, 26, 20, 0.6); return; }
     if (back && z > 6 && z < 8.6 && ax < 4.2) { set(out, 196, 176, 96); return; }
     if ((front || back) && z < 6.2) { set(out, 62, 61, 59, 0.15); return; }
     if (z < 4.4) { set(out, 38, 36, 34); return; }
-    let [r, gg, b] = [paint[0], paint[1], paint[2]];
+    let r = paint[0];
+    let gg = paint[1];
+    let b = paint[2];
     if (trim === 'patrulla' && ((side && z > 6 && z < 10.6) || (nz > 0.6 && y > 15 && y < 27 && ax < 8))) [r, gg, b] = [42, 92, 62];
     if (trim === 'taxi' && side && z > 9.6 && z < 11.4 && Math.floor((y + 60) / 1.8) % 2 === 0) [r, gg, b] = [30, 28, 26];
     if (trim === 'ambulancia') {
@@ -203,24 +255,52 @@ function build({ shape, paint, trim }: CarLook, seed: number, wear: Wear): Mesh 
       if (nz > 0.7 && z > 24 && ((ax < 1.9 && Math.abs(y + 10) < 6.4) || (ax < 6.4 && Math.abs(y + 10) < 1.9))) [r, gg, b] = [40, 128, 116];
     }
     // Juntas de puertas, capó y baúl.
-    const seam = (side && z < 20 && g.doors.some((d) => Math.abs(y - d) < 0.2)) || (nz > 0.5 && !roofLine && ax < 11.6 && (Math.abs(y - g.front[1] - 1.8) < 0.22 || (g.back && shape === 'sedan' && Math.abs(y - g.back[0] + 1.4) < 0.22)))
-      || (nz > 0.5 && y > g.front[1] + 2 && Math.abs(ax - 11.2) < 0.2);
+    const seam = (side && z < 20 && byDoor(y, 0.2)) || (nz > 0.5 && !roofLine && ax < 11.6 && (Math.abs(y - frontB - 1.8) < 0.22 || (rearGlass && shape === 'sedan' && Math.abs(y - rearGlass[0] + 1.4) < 0.22)))
+      || (nz > 0.5 && y > frontB + 2 && Math.abs(ax - 11.2) < 0.2);
     if (seam) { set(out, r * 0.24, gg * 0.24, b * 0.24); return; }
-    if (side && g.doors.some((d) => y > d - 3.6 && y < d - 1.4) && z > 9.7 && z < 10.4) { set(out, 40, 38, 36, 0.4); return; }
+    if (side && z > 9.7 && z < 10.4 && byHandle(y)) { set(out, 40, 38, 36, 0.4); return; }
     // Balazos con el borde pelado.
-    for (const h of holes) {
-      const d = h.top ? Math.hypot(x - h.x * 0.6, y - h.y) : side && x * h.x > 0 ? Math.hypot(y - h.y, z - h.z) : 99;
+    for (let i = 0; i < holes.length; i++) {
+      const h = holes[i];
+      if (!h.top && !(side && x * h.x > 0)) continue;
+      const u = h.top ? x - h.x * 0.6 : z - h.z;
+      const v = y - h.y;
+      const d = Math.sqrt(u * u + v * v);
       if (d < 0.55) { set(out, 10, 8, 8); return; }
       if (d < 1.15) { set(out, 158, 152, 142); return; }
     }
     // Pintura cansada, óxido en los bordes bajos y polvo por encima de todo.
     const fade = 0.86 + n1 * 0.22 + (n2 - 0.5) * 0.08;
-    [r, gg, b] = [r * fade, gg * fade, b * fade];
-    const rust = clamp((rough(x * 0.2 + 9, y * 0.16 + tilt, z * 0.24) - (0.665 - (wear === 1 ? 0.075 : 0) - Math.max(0, 9 - z) * 0.018)) * 13, 0, 1) * 0.92;
-    [r, gg, b] = [r + (112 - r) * rust, gg + (62 - gg) * rust, b + (38 - b) * rust];
-    const dust = clamp((10.5 - z) * 0.085 + n1 * 0.36 + (nz > 0.7 ? 0.1 : 0), 0.06, 0.66);
-    set(out, r + (146 - r) * dust, gg + (130 - gg) * dust, b + (104 - b) * dust, 0.55 * (1 - dust) * (1 - rust));
+    r *= fade;
+    gg *= fade;
+    b *= fade;
+    const least = 0.665 - (wear === 1 ? 0.075 : 0) - Math.max(0, 9 - z) * 0.018;
+    ROUGH[0] = x * 0.2 + 9;
+    ROUGH[1] = y * 0.16 + tilt;
+    ROUGH[2] = z * 0.24;
+    ROUGH[3] = least;
+    roughen();
+    let rust = (ROUGH[4] - least) * 13;
+    rust = (rust < 0 ? 0 : rust > 1 ? 1 : rust) * 0.92;
+    r += (112 - r) * rust;
+    gg += (62 - gg) * rust;
+    b += (38 - b) * rust;
+    let dust = (10.5 - z) * 0.085 + n1 * 0.36 + (nz > 0.7 ? 0.1 : 0);
+    dust = dust < 0.06 ? 0.06 : dust > 0.66 ? 0.66 : dust;
+    out[0] = r + (146 - r) * dust;
+    out[1] = gg + (130 - gg) * dust;
+    out[2] = b + (104 - b) * dust;
+    out[3] = 0.55 * (1 - dust) * (1 - rust);
   };
+  const body: Skin = Object.assign((x: number, y: number, z: number, nx: number, ny: number, nz: number, out: Float32Array): void => {
+    SPOT[0] = x;
+    SPOT[1] = y;
+    SPOT[2] = z;
+    SPOT[3] = nx;
+    SPOT[4] = ny;
+    SPOT[5] = nz;
+    quick(out);
+  }, { quick });
   mesh.loft(rows, body);
   // Frente y cola: tapas que cierran la carrocería.
   mesh.face([...rows[rows.length - 1]].reverse(), body);

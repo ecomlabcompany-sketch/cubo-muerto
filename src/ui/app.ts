@@ -46,7 +46,7 @@ export class App {
     this.applySound();
     this.listen();
     this.show(new MenuScreen(this));
-    // Si lo último que se jugó fue Villa Guayacán, sus materiales se adelantan mientras se pasa por los menús.
+    // Si lo último que se jugó fue una ciudad realista, sus materiales se adelantan mientras se pasa por los menús.
     if (MAPS.find((m) => m.id === this.store.prefs.map)?.real) workshop.gather();
   }
 

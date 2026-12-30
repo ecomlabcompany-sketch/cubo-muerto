@@ -420,15 +420,41 @@ function dirtTile(): Float32Array {
  * Dos capas de nubes de mugre muy grandes, a la medida de un lienzo, para multiplicarlas encima. Es lo mismo que rellenar dos
  * veces con el material `nubes` agrandado, pero ese relleno se llevaba más de la mitad del tiempo de pintar el suelo.
  */
+/** Renglones de mugre que se calculan antes de pasarlos al lienzo. */
+const BAND = 32;
+
+/** Un renglón de una capa de mugre, ya suavizado de arriba abajo, y cuánto cambia cada punto hacia el siguiente. */
+function dirtRow(tile: Float32Array, r0: number, r1: number, t: number, force: number, row: Float32Array, rise: Float64Array): void {
+  for (let x = 0; x < N; x++) row[x] = (tile[r0 + x] + (tile[r1 + x] - tile[r0 + x]) * t) * force;
+  for (let x = 0; x < N - 1; x++) rise[x] = row[x + 1] - row[x];
+  rise[N - 1] = row[0] - row[N - 1];
+}
+
+/** Dónde cae cada columna del lienzo en una capa, y el renglón de ella que se está pintando. */
+interface DirtLayer { at: Int32Array; t: Float32Array; row: Float32Array; rise: Float64Array }
+/** Un renglón del lienzo: las dos capas multiplicadas, en los mismos tonos pardos del material. El azul se oscurece un poco más que el rojo. */
+function dirtLine(pixels: Uint32Array, from: number, w: number, { at: a1, t: t1, row: row1, rise: rise1 }: DirtLayer, { at: a2, t: t2, row: row2, rise: rise2 }: DirtLayer): void {
+  for (let x = 0; x < w; x++) {
+    const i1 = a1[x];
+    const i2 = a2[x];
+    const a = row1[i1] + rise1[i1] * t1[x];
+    const b = row2[i2] + rise2[i2] * t2[x];
+    const red = 255.5 * (1 - a * 0.94) * (1 - b * 0.94);
+    const green = 255.5 * (1 - a) * (1 - b);
+    const blue = 255.5 * (1 - a * 1.08) * (1 - b * 1.08);
+    pixels[from + x] = (255 << 24) | (blue << 16) | (green << 8) | red;
+  }
+}
+
 export function dirtOver(ctx: CanvasRenderingContext2D, layersAt: readonly (readonly [x: number, y: number, size: number])[], force: number): HTMLCanvasElement {
   const tile = dirtTile();
   const { width: w, height: h } = ctx.canvas;
   const { a: k, e, f } = ctx.getTransform();
   const [canvas, own] = makeCanvas(w, h);
-  const image = own.createImageData(w, h);
+  const image = own.createImageData(w, BAND);
   const pixels = new Uint32Array(image.data.buffer);
   /** En qué punto del mosaico cae cada columna o cada fila: su lugar, el siguiente y cuánto pesa este. */
-  const track = (length: number, origin: number, at: number, size: number): { a: Int32Array; b: Int32Array; t: Float32Array } => {
+  const track = (length: number, origin: number, at: number, size: number): { a: Int32Array; b: Int32Array; t: Float32Array<ArrayBuffer> } => {
     const [a, b, t] = [new Int32Array(length), new Int32Array(length), new Float32Array(length)];
     for (let i = 0; i < length; i++) {
       const p = (((i + 0.5 - origin) / k - at) * DENSITY) / size - 0.5;
@@ -439,26 +465,16 @@ export function dirtOver(ctx: CanvasRenderingContext2D, layersAt: readonly (read
     }
     return { a, b, t };
   };
-  const list = layersAt.map(([x, y, size]) => ({ xs: track(w, e, x, size), ys: track(h, f, y, size), row: new Float32Array(N) }));
-  const [{ row: row1, xs: { a: a1, b: b1, t: t1 } }, { row: row2, xs: { a: a2, b: b2, t: t2 } }] = list;
-  for (let y = 0, i = 0; y < h; y++) {
-    for (const { ys, row } of list) {
-      const [r0, r1, t] = [ys.a[y] * N, ys.b[y] * N, ys.t[y]];
-      for (let x = 0; x < N; x++) row[x] = (tile[r0 + x] + (tile[r1 + x] - tile[r0 + x]) * t) * force;
-    }
-    for (let x = 0; x < w; x++, i++) {
-      const a0 = row1[a1[x]];
-      const b0 = row2[a2[x]];
-      const a = a0 + (row1[b1[x]] - a0) * t1[x];
-      const b = b0 + (row2[b2[x]] - b0) * t2[x];
-      // Los mismos tonos pardos del material: el azul se oscurece un poco más que el rojo.
-      const red = 255.5 * (1 - a * 0.94) * (1 - b * 0.94);
-      const green = 255.5 * (1 - a) * (1 - b);
-      const blue = 255.5 * (1 - a * 1.08) * (1 - b * 1.08);
-      pixels[i] = (255 << 24) | (blue << 16) | (green << 8) | red;
-    }
+  const list = layersAt.map(([x, y, size]) => {
+    const { a, t } = track(w, e, x, size);
+    return { ys: track(h, f, y, size), at: a, t, row: new Float32Array(N), rise: new Float64Array(N) };
+  });
+  for (let y = 0; y < h; y++) {
+    for (const { ys, row, rise } of list) dirtRow(tile, ys.a[y] * N, ys.b[y] * N, ys.t[y], force, row, rise);
+    const band = y % BAND;
+    dirtLine(pixels, band * w, w, list[0], list[1]);
+    if (band === BAND - 1 || y === h - 1) own.putImageData(image, 0, y - band);
   }
-  own.putImageData(image, 0, 0);
   return canvas;
 }
 

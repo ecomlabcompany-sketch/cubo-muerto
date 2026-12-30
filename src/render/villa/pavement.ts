@@ -1,5 +1,5 @@
 /**
- * Suelo de Villa Guayacán: asfalto gastado, andenes de cemento con remiendos, callejones, tierra pisada, losas de piedra y pasto
+ * Suelo de las ciudades realistas: asfalto gastado, andenes de cemento con remiendos, callejones, tierra pisada, losas de piedra y pasto
  * seco. Las mismas reglas de siempre: solo carriles, pasos peatonales y líneas de cancha, nunca una rejilla.
  */
 import { CELL } from '../../config/balance';
@@ -291,6 +291,7 @@ export class Pavement {
       ctx.restore();
     });
     this.stain(ctx, dirt, 0.91);
+    dirt.width = 0; // mide tanto como el suelo: sin esto, su memoria queda ocupada un buen rato
     this.litter(ctx, area);
     this.paintFlats(ctx, area);
     // Sol de mediodía: dora lo claro sin lavar lo oscuro.

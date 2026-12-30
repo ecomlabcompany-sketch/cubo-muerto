@@ -159,17 +159,13 @@ export function moto({ ctx, w, h, o, n, rng }: Work): void {
   const paints: V3[] = [[120, 40, 34], [44, 58, 84], [58, 58, 58], [138, 122, 60]];
   const mesh = bikeMesh(paints[n % 4], o.estado === 'quemada');
   if (o.caida || n % 3 === 0) {
-    const fallen = new Mesh();
-    for (const s of mesh.skins) fallen.skins.push(s);
     // Volcada sobre su costado.
-    const lay = ([x, y, z]: V3): V3 => [z - 8, y, 4 - x];
-    for (const t of mesh.tris) fallen.tris.push({ ...t, a: lay(t.a), b: lay(t.b), c: lay(t.c), na: lay2(t.na), nb: lay2(t.nb), nc: lay2(t.nc) });
+    const fallen = mesh.relaid(([x, y, z]) => [z - 8, y, 4 - x], ([x, y, z]) => [z, y, -x]);
     show(ctx, w, h, fallen, rng.range(0, TAU), 0.8);
     return;
   }
   show(ctx, w, h, mesh, o.giro ? (Number(o.giro) / 360) * TAU : rng.range(-0.5, 0.5) + (n % 2 ? Math.PI / 2 : 0), 0.8);
 }
-const lay2 = ([x, y, z]: V3): V3 => [z, y, -x];
 
 // ───────────────────────────── Muebles y barricadas ─────────────────────────────
 

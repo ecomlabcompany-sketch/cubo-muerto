@@ -177,7 +177,7 @@ export class Props {
     }));
   }
 
-  /** Auto de la ciudad. `dir` es hacia dónde mira, en octavos de vuelta. Con `real`, su modelo de Villa Guayacán. */
+  /** Auto de la ciudad. `dir` es hacia dónde mira, en octavos de vuelta. Con `real`, su modelo realista. */
   car(kind: CarKind, look: number, wear: Wear, dir: number, blink: number, hit: boolean, real = false): Sprite {
     if (real) {
       const s = this.realCar(0, kind, look, wear, dir);

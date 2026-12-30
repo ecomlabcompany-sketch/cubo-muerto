@@ -1,5 +1,5 @@
 /**
- * Lo mismo que guardan los refugios, para Villa Guayacán: el baúl en lámina pintada con espuma, y los muebles pasados a modelos
+ * Lo mismo que guardan los refugios, en versión realista: el baúl en lámina pintada con espuma, y los muebles pasados a modelos
  * realistas, con óxido y mugre. En los modelos la x va a la derecha, la y hacia la cámara y la z hacia arriba.
  */
 import type { RefugeKind } from '../../config/types';

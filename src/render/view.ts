@@ -23,7 +23,7 @@ export class MatchView {
   readonly debug = { collisions: false, flow: false };
   private readonly focus: SmoothFocus[];
   private readonly minimap: MiniMap | null;
-  /** Villa Guayacán espera a que el taller tenga listo lo que se ve, al empezar o al cambiar de tamaño. Mientras, la partida no corre. */
+  /** Una ciudad realista espera a que el taller tenga listo lo que se ve, al empezar o al cambiar de tamaño. Mientras, la partida no corre. */
   opening: boolean;
   private scale = 0;
   /** Dibujos que faltaban al empezar a esperar. */

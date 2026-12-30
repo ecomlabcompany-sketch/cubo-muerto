@@ -9,7 +9,16 @@ import { LIFT } from '../blocks';
 
 export type V3 = readonly [x: number, y: number, z: number];
 /** Color de un punto: recibe su lugar en el modelo y su normal, y escribe rojo, verde, azul (0 a 255) y brillo (0 a 1). */
-export type Skin = (x: number, y: number, z: number, nx: number, ny: number, nz: number, out: Float32Array) => void;
+export interface Skin {
+  (x: number, y: number, z: number, nx: number, ny: number, nz: number, out: Float32Array): void;
+  /** Lo mismo, leyendo el punto y su normal de `SPOT`. Solo lo traen los materiales que cubren muchos píxeles. */
+  quick?: (out: Float32Array) => void;
+}
+/**
+ * Punto y normal que se están coloreando, para los materiales con `quick`. Un número con decimales que pasa de una función a otra se
+ * convierte en un objeto, y con seis por píxel la carga de una ciudad botaba miles de megas.
+ */
+export const SPOT = new Float64Array(6);
 
 /** Hacia dónde está el sol, y hacia dónde queda quien mira. */
 const SUN = unit([0.56, -0.46, 0.78]);
@@ -32,8 +41,13 @@ const DICE = ((): Float32Array => {
   return Float32Array.from({ length: 32768 }, () => rng.next());
 })();
 
-/** Ruido suave en el espacio, de 0 a 1. */
-export function grain(x: number, y: number, z: number): number {
+/** Entrada (0 a 2) y salida (3) de `stir`. */
+export const NOISE = new Float64Array(4);
+/** Ruido suave en el espacio, de 0 a 1: lee el punto de `NOISE` y allí mismo deja la respuesta. */
+export function stir(): void {
+  const x = NOISE[0];
+  const y = NOISE[1];
+  const z = NOISE[2];
   const x0 = Math.floor(x);
   const y0 = Math.floor(y);
   const z0 = Math.floor(z);
@@ -58,21 +72,68 @@ export function grain(x: number, y: number, z: number): number {
   const g = c + (DICE[xb | ya | zb] - c) * u;
   const h = d + (DICE[xb | yb | zb] - d) * u;
   const low = e + (f - e) * v;
-  return low + (g + (h - g) * v - low) * w;
+  NOISE[3] = low + (g + (h - g) * v - low) * w;
+}
+
+/** Ruido suave en el espacio, de 0 a 1. */
+export function grain(x: number, y: number, z: number): number {
+  NOISE[0] = x;
+  NOISE[1] = y;
+  NOISE[2] = z;
+  stir();
+  return NOISE[3];
 }
 
 /** Tres capas de ruido: manchas con el borde roto. */
 export const rough = (x: number, y: number, z: number): number => grain(x, y, z) * 0.55 + grain(x * 2.7 + 5, y * 2.7, z * 2.7) * 0.29 + grain(x * 7.1, y * 7.1 + 9, z * 7.1) * 0.16;
 
-/** `round`: es parte de una arista suave, y sus normales dan la vuelta con ella. */
-interface Tri { a: V3; b: V3; c: V3; na: V3; nb: V3; nc: V3; skin: number; round?: boolean }
+/** Entrada (0 a 2: el punto; 3: lo menos que importa) y salida (4) de `roughen`. */
+export const ROUGH = new Float64Array(5);
+/** Lo mismo que `rough` cuando pasa de lo que importa; si no llega, 0. Cada capa vale 1 como mucho: apenas se sabe que no alcanza, deja de sumar. */
+export function roughen(): void {
+  const x = ROUGH[0];
+  const y = ROUGH[1];
+  const z = ROUGH[2];
+  ROUGH[4] = 0;
+  NOISE[0] = x;
+  NOISE[1] = y;
+  NOISE[2] = z;
+  stir();
+  let sum = NOISE[3] * 0.55;
+  if (sum + 0.29 + 0.16 <= ROUGH[3]) return;
+  NOISE[0] = x * 2.7 + 5;
+  NOISE[1] = y * 2.7;
+  NOISE[2] = z * 2.7;
+  stir();
+  sum += NOISE[3] * 0.29;
+  if (sum + 0.16 <= ROUGH[3]) return;
+  NOISE[0] = x * 7.1;
+  NOISE[1] = y * 7.1 + 9;
+  NOISE[2] = z * 7.1;
+  stir();
+  ROUGH[4] = sum + NOISE[3] * 0.16;
+}
+
+/** Números de cada triángulo. */
+const TRI = 18;
+/** Memoria de modelos que ya no se usan. */
+const spare: Float64Array[] = [];
 
 /** Cuánto se suavizan las aristas de una caja: qué parte de su medida más corta, hasta cuántas unidades, y desde cuántas vale la pena. */
 const BEVEL = { part: 0.26, most: 2.8, least: 0.4 };
 
 export class Mesh {
-  readonly tris: Tri[] = [];
+  /** Cuántos triángulos lleva. */
+  count = 0;
+  /**
+   * Los números de los triángulos, seguidos: de cada uno, sus tres puntos y sus tres normales. Un auto tiene miles, y como objetos sueltos
+   * llenaban la memoria de los hilos que pintan.
+   */
+  points = spare.pop() ?? new Float64Array(TRI * 2700); // lo que tiene un auto
   readonly skins: Skin[] = [];
+  /** De cada triángulo: su material y si es parte de una arista suave, cuyas normales dan la vuelta con ella. */
+  readonly skinAt: number[] = [];
+  readonly round: boolean[] = [];
 
   /** Lugar donde cae lo que se agregue: se corre, se gira y se inclina antes de guardarlo. */
   private place: ((p: V3) => V3) | null = null;
@@ -91,10 +152,53 @@ export class Mesh {
     this.place = before;
   }
 
+  /** Entrega su memoria al siguiente modelo. Este ya no se puede dibujar. */
+  release(): void {
+    spare.push(this.points);
+    this.points = new Float64Array(0);
+    this.count = 0;
+  }
+
+  private add(a: V3, b: V3, c: V3, na: V3, nb: V3, nc: V3, skin: number, round = false): void {
+    const from = this.count * TRI;
+    if (from === this.points.length) {
+      const more = new Float64Array(this.points.length * 2);
+      more.set(this.points);
+      this.points = more;
+    }
+    this.note(from, a);
+    this.note(from + 3, b);
+    this.note(from + 6, c);
+    this.note(from + 9, na);
+    this.note(from + 12, nb);
+    this.note(from + 15, nc);
+    this.skinAt.push(skin);
+    this.round.push(round);
+    this.count++;
+  }
+
+  private note(at: number, v: V3): void {
+    const { points } = this;
+    points[at] = v[0];
+    points[at + 1] = v[1];
+    points[at + 2] = v[2];
+  }
+
+  /** El mismo modelo con cada punto y cada normal cambiados de lugar. */
+  relaid(point: (p: V3) => V3, normal: (n: V3) => V3): Mesh {
+    const mesh = new Mesh();
+    mesh.skins.push(...this.skins);
+    const at = (i: number): V3 => [this.points[i], this.points[i + 1], this.points[i + 2]];
+    for (let t = 0; t < this.count; t++) {
+      const f = t * TRI;
+      mesh.add(point(at(f)), point(at(f + 3)), point(at(f + 6)), normal(at(f + 9)), normal(at(f + 12)), normal(at(f + 15)), this.skinAt[t], this.round[t]);
+    }
+    return mesh;
+  }
+
   /** Agranda el modelo entero, con sus materiales. */
   grow(k: number): this {
-    const at = ([x, y, z]: V3): V3 => [x * k, y * k, z * k];
-    for (const t of this.tris) [t.a, t.b, t.c] = [at(t.a), at(t.b), at(t.c)];
+    for (let t = 0; t < this.count; t++) for (let i = 0; i < 9; i++) this.points[t * TRI + i] *= k;
     this.skins.forEach((skin, i) => { this.skins[i] = (x, y, z, nx, ny, nz, out) => skin(x / k, y / k, z / k, nx, ny, nz, out); });
     return this;
   }
@@ -109,7 +213,7 @@ export class Mesh {
     const points = this.place ? list.map(this.place) : list;
     const n = unit(cross(points[0], points[1], points[2]));
     const s = this.skinOf(skin);
-    for (let i = 1; i + 1 < points.length; i++) this.tris.push({ a: points[0], b: points[i], c: points[i + 1], na: n, nb: n, nc: n, skin: s });
+    for (let i = 1; i + 1 < points.length; i++) this.add(points[0], points[i], points[i + 1], n, n, n, s);
   }
 
   /** Caja de aristas suaves, girada `turn` radianes sobre su centro. */
@@ -158,11 +262,12 @@ export class Mesh {
       const [low, high] = [points[i], points[i + 1]];
       for (let j = 0; j < low.length; j++) {
         const [a, b, c, d] = [low[j], low[(j + 1) % low.length], high[(j + 1) % low.length], high[j]];
-        this.tris.push({ a: a.p, b: b.p, c: c.p, na: a.n, nb: b.n, nc: c.n, skin: s, round: true }, { a: a.p, b: c.p, c: d.p, na: a.n, nb: c.n, nc: d.n, skin: s, round: true });
+        this.add(a.p, b.p, c.p, a.n, b.n, c.n, s, true);
+        this.add(a.p, c.p, d.p, a.n, c.n, d.n, s, true);
       }
     }
     const lid = points[points.length - 1];
-    for (let j = 1; j + 1 < lid.length; j++) this.tris.push({ a: lid[0].p, b: lid[j].p, c: lid[j + 1].p, na: lid[0].n, nb: lid[j].n, nc: lid[j + 1].n, skin: s, round: true });
+    for (let j = 1; j + 1 < lid.length; j++) this.add(lid[0].p, lid[j].p, lid[j + 1].p, lid[0].n, lid[j].n, lid[j + 1].n, s, true);
   }
 
   /** Superficie continua entre secciones: cada una es una línea de puntos, todas con el mismo número. Se ve redondeada. */
@@ -187,8 +292,8 @@ export class Mesh {
     const normal = sum.map((r) => r.map((v) => unit(v)));
     for (let i = 0; i + 1 < n; i++) {
       for (let j = 0; j + 1 < m; j++) {
-        this.tris.push({ a: rows[i][j], b: rows[i + 1][j], c: rows[i + 1][j + 1], na: normal[i][j], nb: normal[i + 1][j], nc: normal[i + 1][j + 1], skin: s });
-        this.tris.push({ a: rows[i][j], b: rows[i + 1][j + 1], c: rows[i][j + 1], na: normal[i][j], nb: normal[i + 1][j + 1], nc: normal[i][j + 1], skin: s });
+        this.add(rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], normal[i][j], normal[i + 1][j], normal[i + 1][j + 1], s);
+        this.add(rows[i][j], rows[i + 1][j + 1], rows[i][j + 1], normal[i][j], normal[i + 1][j + 1], normal[i][j + 1], s);
       }
     }
   }
@@ -278,13 +383,26 @@ function melted(which: Int32Array, w: number, h: number, r: number): void {
   for (let i = 0; i < which.length; i++) if (out[i] > r * r) which[i] = -1;
 }
 
+interface Tally { near: Float32Array; which: Int32Array; wa: Float32Array; wb: Float32Array }
+const tallyOf = (n: number): Tally => ({ near: new Float32Array(n), which: new Int32Array(n), wa: new Float32Array(n), wb: new Float32Array(n) });
+/** Los píxeles que ocupa un auto, de sobra. */
+const ROOM = 64_000;
+/** Cuentas de cada píxel. Se reutilizan de un auto a otro: pedirlas nuevas para cada uno llenaba la memoria de sobras. Lo más grande pide las suyas. */
+let bench: Tally | null = null;
+function benchOf(pixels: number): Tally {
+  bench ??= tallyOf(ROOM);
+  const { near, which, wa, wb } = pixels > ROOM ? tallyOf(pixels) : bench;
+  return { near: near.fill(-Infinity, 0, pixels).subarray(0, pixels), which: which.fill(-1, 0, pixels).subarray(0, pixels), wa, wb };
+}
+
 /** Zona que ocupa en pantalla, en unidades, con el modelo girado. */
 function boundsOf(mesh: Mesh, c: number, s: number): [left: number, top: number, right: number, bottom: number] {
   let [l, t, r, b] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const q of mesh.tris) {
-    for (const p of [q.a, q.b, q.c]) {
-      const x = p[0] * c - p[1] * s;
-      const y = p[0] * s + p[1] * c - p[2] * LIFT;
+  const { points } = mesh;
+  for (let id = 0; id < mesh.count; id++) {
+    for (let i = id * TRI; i < id * TRI + 9; i += 3) {
+      const x = points[i] * c - points[i + 1] * s;
+      const y = points[i] * s + points[i + 1] * c - points[i + 2] * LIFT;
       if (x < l) l = x;
       if (x > r) r = x;
       if (y < t) t = y;
@@ -310,24 +428,23 @@ export function renderMesh(mesh: Mesh, angle: number, scale: number, look: MeshL
   const over = w * h * scale * scale > 90000 ? 1.35 : 1.6;
   const k = scale * over;
   const [W, H] = [Math.ceil(w * k), Math.ceil(h * k)];
-  const near = new Float32Array(W * H).fill(-Infinity);
-  const which = new Int32Array(W * H).fill(-1);
-  const wa = new Float32Array(W * H);
-  const wb = new Float32Array(W * H);
+  const { near, which, wa, wb } = benchOf(W * H);
+  const { points: flat, skinAt, round, count } = mesh;
   /** Lugar de un punto en el dibujo, y qué tan cerca queda de quien mira. */
-  const across = (p: V3): number => (p[0] * c - p[1] * s - left) * k;
-  const down = (p: V3): number => (p[0] * s + p[1] * c - p[2] * LIFT - top) * k;
-  const depth = (p: V3): number => (p[0] * s + p[1] * c) * LIFT + p[2];
-  mesh.tris.forEach((q, id) => {
-    const ax = across(q.a);
-    const ay = down(q.a);
-    const ad = depth(q.a);
-    const bx = across(q.b);
-    const by = down(q.b);
-    const bd = depth(q.b);
-    const cx = across(q.c);
-    const cy = down(q.c);
-    const cd = depth(q.c);
+  const across = (i: number): number => (flat[i] * c - flat[i + 1] * s - left) * k;
+  const down = (i: number): number => (flat[i] * s + flat[i + 1] * c - flat[i + 2] * LIFT - top) * k;
+  const depth = (i: number): number => (flat[i] * s + flat[i + 1] * c) * LIFT + flat[i + 2];
+  const spread = (id: number): void => {
+    const q = id * TRI;
+    const ax = across(q);
+    const ay = down(q);
+    const ad = depth(q);
+    const bx = across(q + 3);
+    const by = down(q + 3);
+    const bd = depth(q + 3);
+    const cx = across(q + 6);
+    const cy = down(q + 6);
+    const cd = depth(q + 6);
     const whole = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
     if (Math.abs(whole) < 1e-6) return;
     const x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx)));
@@ -351,15 +468,18 @@ export function renderMesh(mesh: Mesh, angle: number, scale: number, look: MeshL
         wb[i] = b;
       }
     }
-  });
+  };
+  for (let id = 0; id < count; id++) spread(id);
 
   if (look.melt) melted(which, W, H, look.melt * k);
 
   // En una arista suave, la normal llega a mirar hacia el otro lado aunque la cara se vea: decide la cara y no la normal.
-  const hidden = mesh.tris.map((q) => {
-    if (!q.round) return false;
-    const g = cross(q.a, q.b, q.c);
-    const out = g[0] * (q.na[0] + q.nb[0] + q.nc[0]) + g[1] * (q.na[1] + q.nb[1] + q.nc[1]) + g[2] * (q.na[2] + q.nb[2] + q.nc[2]);
+  const pointAt = (i: number): V3 => [flat[i], flat[i + 1], flat[i + 2]];
+  const hidden = round.map((soft, id) => {
+    if (!soft) return false;
+    const q = id * TRI;
+    const g = cross(pointAt(q), pointAt(q + 3), pointAt(q + 6));
+    const out = g[0] * (flat[q + 9] + flat[q + 12] + flat[q + 15]) + g[1] * (flat[q + 10] + flat[q + 13] + flat[q + 16]) + g[2] * (flat[q + 11] + flat[q + 14] + flat[q + 17]);
     return ((g[0] * s + g[1] * c) * EYE[1] + g[2] * EYE[2]) * Math.sign(out) < 0;
   });
   const [big, bctx] = makeCanvas(W, H);
@@ -367,27 +487,37 @@ export function renderMesh(mesh: Mesh, angle: number, scale: number, look: MeshL
   const { data } = image;
   const out = new Float32Array(4);
   for (let i = 0; i < which.length; i++) {
-    if (which[i] < 0) continue;
-    const q = mesh.tris[which[i]];
+    const id = which[i];
+    if (id < 0) continue;
+    const f = id * TRI;
     const a = wa[i];
     const b = wb[i];
     const g = 1 - a - b;
-    const x = q.a[0] * a + q.b[0] * b + q.c[0] * g;
-    const y = q.a[1] * a + q.b[1] * b + q.c[1] * g;
-    const z = q.a[2] * a + q.b[2] * b + q.c[2] * g;
-    let nx = q.na[0] * a + q.nb[0] * b + q.nc[0] * g;
-    let ny = q.na[1] * a + q.nb[1] * b + q.nc[1] * g;
-    let nz = q.na[2] * a + q.nb[2] * b + q.nc[2] * g;
+    const x = flat[f] * a + flat[f + 3] * b + flat[f + 6] * g;
+    const y = flat[f + 1] * a + flat[f + 4] * b + flat[f + 7] * g;
+    const z = flat[f + 2] * a + flat[f + 5] * b + flat[f + 8] * g;
+    let nx = flat[f + 9] * a + flat[f + 12] * b + flat[f + 15] * g;
+    let ny = flat[f + 10] * a + flat[f + 13] * b + flat[f + 16] * g;
+    let nz = flat[f + 11] * a + flat[f + 14] * b + flat[f + 17] * g;
     const len = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
     nx /= len;
     ny /= len;
     nz /= len;
     out[3] = 0;
-    mesh.skins[q.skin](x, y, z, nx, ny, nz, out);
+    const skin = mesh.skins[skinAt[id]];
+    if (skin.quick) {
+      SPOT[0] = x;
+      SPOT[1] = y;
+      SPOT[2] = z;
+      SPOT[3] = nx;
+      SPOT[4] = ny;
+      SPOT[5] = nz;
+      skin.quick(out);
+    } else skin(x, y, z, nx, ny, nz, out);
     // Al mundo: la luz no gira con el modelo.
     let ux = nx * c - ny * s;
     let uy = nx * s + ny * c;
-    if (q.round ? hidden[which[i]] : uy * EYE[1] + nz * EYE[2] < -0.02) {
+    if (round[id] ? hidden[id] : uy * EYE[1] + nz * EYE[2] < -0.02) {
       ux = -ux;
       uy = -uy;
       nz = -nz;
@@ -396,7 +526,8 @@ export function renderMesh(mesh: Mesh, angle: number, scale: number, look: MeshL
     const sky = 0.36 + 0.14 * nz + 0.05 * uy;
     const low = 0.72 + 0.28 * Math.min(1, z / 9);
     const light = (sky + sun * 0.7) * low;
-    const shine = out[3] * Math.pow(Math.max(0, ux * HALF[0] + uy * HALF[1] + nz * HALF[2]), 26) * 235;
+    const glare = out[3] === 0 ? 0 : ux * HALF[0] + uy * HALF[1] + nz * HALF[2];
+    const shine = glare > 0 ? out[3] * Math.pow(glare, 26) * 235 : 0;
     const at = i * 4;
     data[at] = out[0] * light * 1.02 + shine;
     data[at + 1] = out[1] * light + shine * 0.97;
@@ -417,9 +548,11 @@ export function renderMesh(mesh: Mesh, angle: number, scale: number, look: MeshL
       const a = (i / 12) * TAU;
       ctx.drawImage(ink, Math.cos(a) * lineW * scale, Math.sin(a) * lineW * scale, W / over, H / over);
     }
+    ink.width = 0; // ya se copió: sin esto, su memoria queda ocupada un buen rato
   }
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(big, 0, 0, W / over, H / over);
+  big.width = 0;
   return { image: canvas, w: canvas.width / scale, h: canvas.height / scale, ax: -left, ay: -top };
 }
 
@@ -431,13 +564,23 @@ export function meshShadow(ctx: CanvasRenderingContext2D, mesh: Mesh, angle: num
   const turn = angle - Math.PI / 2;
   const [c, s] = [Math.cos(turn), Math.sin(turn)];
   ctx.beginPath();
-  for (const q of mesh.tris) {
-    const pts = [q.a, q.b, q.c].map((p): [number, number] => [p[0] * c - p[1] * s - p[2] * 0.9, p[0] * s + p[1] * c + p[2] * 0.56]);
-    const turnsRight = (pts[1][0] - pts[0][0]) * (pts[2][1] - pts[0][1]) - (pts[2][0] - pts[0][0]) * (pts[1][1] - pts[0][1]) > 0;
-    const [p0, p1, p2] = turnsRight ? pts : [pts[0], pts[2], pts[1]];
-    ctx.moveTo(p0[0], p0[1]);
-    ctx.lineTo(p1[0], p1[1]);
-    ctx.lineTo(p2[0], p2[1]);
+  const { points: p } = mesh;
+  for (let i = 0; i < mesh.count * TRI; i += TRI) {
+    const ax = p[i] * c - p[i + 1] * s - p[i + 2] * 0.9;
+    const ay = p[i] * s + p[i + 1] * c + p[i + 2] * 0.56;
+    const bx = p[i + 3] * c - p[i + 4] * s - p[i + 5] * 0.9;
+    const by = p[i + 3] * s + p[i + 4] * c + p[i + 5] * 0.56;
+    const dx = p[i + 6] * c - p[i + 7] * s - p[i + 8] * 0.9;
+    const dy = p[i + 6] * s + p[i + 7] * c + p[i + 8] * 0.56;
+    ctx.moveTo(ax, ay);
+    // Todos giran para el mismo lado: si no, dos encimados se borrarían entre sí.
+    if ((bx - ax) * (dy - ay) - (dx - ax) * (by - ay) > 0) {
+      ctx.lineTo(bx, by);
+      ctx.lineTo(dx, dy);
+    } else {
+      ctx.lineTo(dx, dy);
+      ctx.lineTo(bx, by);
+    }
   }
   ctx.fill();
 }

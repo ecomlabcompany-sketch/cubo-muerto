@@ -4,6 +4,8 @@ estilo: real
 muro: 20
 doble línea: 5
 variedad: 40396
+carga: completa
+adelanto: 5
 minimapa: sí
 duelo: 40
 ---

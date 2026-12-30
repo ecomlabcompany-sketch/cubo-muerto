@@ -133,13 +133,13 @@ function edge(reach: readonly number[], k: number, wave: number, seed: number): 
   });
 }
 
-/** Lo quemado bajo el fuego. En Cuarentena el cartón se tuesta por la orilla; en Villa Guayacán el piso solo se ennegrece. */
+/** Lo quemado bajo el fuego. En una ciudad de cartón el piso se tuesta por la orilla; en una realista solo se ennegrece. */
 const BURNS = {
   paper: [[0, 'rgba(26,16,11,0.88)'], [0.62, 'rgba(44,25,14,0.82)'], [0.86, 'rgba(92,51,24,0.8)'], [1, 'rgba(150,92,46,0.6)']],
   real: [[0, 'rgba(14,12,12,0.86)'], [0.72, 'rgba(18,15,14,0.74)'], [1, 'rgba(24,18,15,0.5)']],
 } as const;
 
-/** El charco encendido, a ras de piso y centrado en el origen. `real`: sobre el piso de Villa Guayacán. */
+/** El charco encendido, a ras de piso y centrado en el origen. `real`: sobre el piso de una ciudad realista. */
 export function paintPool(ctx: CanvasRenderingContext2D, reach: readonly number[], real: boolean, seed: number): void {
   const most = Math.max(...reach);
   const area = (k: number, wave: number, color: string | CanvasGradient): void => {

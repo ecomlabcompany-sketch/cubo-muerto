@@ -2,7 +2,7 @@
  * Talleres: dibujan en otros hilos lo que las ciudades van a necesitar y las posturas de enemigos y equipos, para que la partida nunca
  * se detenga a pintar. Cada hilo corre este mismo programa (ver main.ts), así que sus dibujos son idénticos a los que se harían
  * aquí, menos en una cosa: fuera de la página, el navegador no suaviza el borde de los recortes (`clip`). Por eso las piezas de
- * Cuarentena que los usan se devuelven sin pintar, y las hace la página. Si el navegador no permite otros hilos, `open` es falso y
+ * una ciudad de cartón que los usan se devuelven sin pintar, y las hace la página. Si el navegador no permite otros hilos, `open` es falso y
  * cada quien dibuja lo suyo, como en los demás mapas.
  */
 import { THEMES } from '../config/palette';
@@ -21,7 +21,8 @@ import { shareTexture, takeTexture, TEXTURES, type TextureId } from './villa/tex
 import { type Drawing, splitWalls, WallArt, type WallPiece } from './walls';
 
 export type Job =
-  | { what: 'chunk'; cx: number; cy: number }
+  /** Trozo de suelo. `pack`: también comprimido, para guardarlo; `bare`: solo así, porque aún no se va a ver. */
+  | { what: 'chunk'; cx: number; cy: number; pack?: boolean; bare?: boolean }
   /** Construcción: su lugar en la lista de `splitWalls`, que sale igual en todos los hilos. */
   | { what: 'wall'; index: number }
   | { what: 'car'; kind: CarKind; look: number; wear: Wear; dir: number }
@@ -34,7 +35,7 @@ export type Job =
 interface Order { id: number; map: string; scale: number; job: Job }
 /** Un dibujo de viaje: el lienzo se entrega sin copiarlo. */
 interface Parcel { key: string; sprite: Omit<Sprite, 'image'>; image: ImageBitmap }
-interface Reply { id: number; list: Parcel[]; done: boolean }
+interface Reply { id: number; list: Parcel[]; done: boolean; packed?: Blob }
 /** Material que calculó un hilo, para los demás. */
 interface Material { texture: TextureId; pixels: Uint8ClampedArray<ArrayBuffer> }
 /** Encargo de un material. */
@@ -44,6 +45,8 @@ interface Drop { drop: readonly number[] }
 
 /** Encargos que tiene cada hilo a la vez: el que dibuja y uno más. Con tan pocos, lo más cercano siempre va primero. */
 const QUEUE = 2;
+/** Cómo se comprime el suelo: cada trozo ocupa la décima parte y se abre en unos milisegundos. A esta calidad no se distingue del original. */
+const PACKED = { type: 'image/jpeg', quality: 0.96 } as const;
 /** Los materiales que más tardan. Se empieza por ellos, para que todos los hilos terminen casi a la vez. */
 const SLOW: readonly TextureId[] = ['piedra', 'adoquin', 'escombro'];
 
@@ -60,7 +63,7 @@ interface Hand {
 class Workshop {
   /** null: nadie lo ha pedido todavía. Vacío: no se pudo abrir. */
   private hands: Hand[] | null = null;
-  private readonly waiting = new Map<number, (list: Drawing[], done: boolean) => void>();
+  private readonly waiting = new Map<number, (list: Drawing[], done: boolean, packed?: Blob) => void>();
   private last = 0;
   /**
    * Materiales de la ciudad realista que faltan por calcular. Hasta tenerlos todos no se reparte ningún dibujo de ella: cada hilo los
@@ -123,7 +126,7 @@ class Workshop {
   }
 
   /** Encarga un dibujo al hilo más libre. `take` lo recibe terminado; una vista previa llega varias veces, cada vez más completa. */
-  order(map: GameMap | null, scale: number, job: Job, take: (list: Drawing[]) => void): void {
+  order(map: GameMap | null, scale: number, job: Job, take: (list: Drawing[], packed?: Blob) => void): void {
     if (!this.open) return;
     if (map?.real && this.missing.size > 0) {
       this.gather();
@@ -135,13 +138,13 @@ class Workshop {
     const kind = job.what === 'preview' ? 'previews' : 'load';
     hand[kind]++;
     if (kind === 'previews') this.showing.add(id);
-    this.waiting.set(id, (list, done) => {
+    this.waiting.set(id, (list, done, packed) => {
       if (done) {
         this.waiting.delete(id);
         this.showing.delete(id);
         hand[kind]--;
       }
-      take(list);
+      take(list, packed);
     });
     hand.worker.postMessage({ id, map: map ? nameOf(map) : '', scale, job } satisfies Order);
   }
@@ -174,7 +177,7 @@ class Workshop {
         const hand: Hand = { worker, load: 0, previews: 0 };
         worker.onmessage = ({ data }: MessageEvent<Reply | Material>) => {
           if ('texture' in data) this.receive(data, hand);
-          else this.waiting.get(data.id)?.(data.list.map(unpack), data.done);
+          else this.waiting.get(data.id)?.(data.list.map(unpack), data.done, data.packed);
         };
         // Con uno que falle, se cierran todos y la partida vuelve a dibujar por su cuenta.
         worker.onerror = () => this.close();
@@ -292,8 +295,13 @@ export function serve(): void {
   /** Vistas previas sin terminar: avanza solo la última que se pidió. */
   const showing: number[] = [];
 
-  const send = (id: number, list: Parcel[], done: boolean): void => post({ id, list, done }, list.map((p) => p.image));
-  const pack = ({ key, sprite: { image, ...sprite } }: Drawing): Parcel => ({ key, sprite, image: (image as unknown as OffscreenCanvas).transferToImageBitmap() });
+  const send = (id: number, list: Parcel[], done: boolean, packed?: Blob): void => post({ id, list, done, packed }, list.map((p) => p.image));
+  const pack = ({ key, sprite: { image, ...sprite } }: Drawing): Parcel => {
+    const canvas = image as unknown as OffscreenCanvas;
+    const parcel = { key, sprite, image: canvas.transferToImageBitmap() };
+    canvas.width = 0; // el dibujo ya va de viaje: sin esto, el lienzo vacío sigue ocupando lo mismo un buen rato
+    return parcel;
+  };
 
   const show = async (id: number, map: GameMap, w: number, h: number): Promise<void> => {
     showing.push(id);
@@ -347,7 +355,16 @@ export function serve(): void {
     if (bench?.map !== map || bench.scale !== scale) bench = new Bench(map, scale);
     cut = false;
     const list = bench.make(job);
-    // Villa Guayacán siempre se ha pintado en los talleres: así es como se ve.
+    if (job.what === 'chunk' && job.pack) {
+      const canvas = list[0].sprite.image as unknown as OffscreenCanvas;
+      void canvas.convertToBlob(PACKED).then((packed) => {
+        const parcels = list.map(pack);
+        if (job.bare) parcels.pop()!.image.close();
+        send(id, parcels, true, packed);
+      });
+      return;
+    }
+    // Las ciudades realistas siempre se pintan en los talleres: así es como se ven.
     send(id, cut && !map.real ? [] : list.map(pack), true);
   };
 }

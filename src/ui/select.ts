@@ -160,7 +160,7 @@ export class SelectScreen extends UiScreen {
 
   private preview(): HTMLCanvasElement {
     const { scale } = this.app.screen;
-    // Villa Guayacán la dibuja el taller, en otros hilos.
+    // Las ciudades realistas las dibuja el taller, en otros hilos.
     const distant = this.map.real && workshop.open;
     // Contra zombies, las ciudades tienen refugios.
     const map = playedOn(this.map, this.mode);

@@ -131,6 +131,13 @@ export interface GameMap {
   doubleLine: number | null;
   /** Con `variedad: n`, las cosas pequeñas tienen muchos más dibujos. `n` los reparte: se elige para que dos vecinas no se repitan. */
   variety: number;
+  /**
+   * Con `carga: completa`, la barra de carga espera a que estén pintados todo el suelo y todos los autos, y así no se pintan en plena
+   * partida. El suelo queda guardado comprimido. Es para ciudades que no sean enormes.
+   */
+  loadsAll: boolean;
+  /** Con `adelanto: n`, cuántas casillas se adelanta el dibujo de la ciudad a lo que se ve. Menos es menos memoria; 0 deja lo normal. */
+  ahead: number;
   /** Refugios que ya están levantados. El mapa que se lee del archivo no trae ninguno. */
   refuges: readonly Refuge[];
   /** El mismo mapa con sus refugios y su propio inicio, para jugar contra zombies. null si no tiene. */
@@ -239,6 +246,8 @@ export function parseMap(id: string, source: string): GameMap {
     wallRise: Number(header.muro) || null,
     doubleLine: Number(header['doble línea']) || null,
     variety: Number(header.variedad) || 0,
+    loadsAll: header.carga === 'completa',
+    ahead: Number(header.adelanto) || 0,
     duelReach: Number(header.duelo) || Infinity,
     spawns: [first, partner].filter((s): s is Spot => s !== null),
     zones, pieces, refuges: [], sheltered: null,

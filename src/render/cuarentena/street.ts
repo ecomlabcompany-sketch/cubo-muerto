@@ -1,57 +1,96 @@
 /** Lo que está suelto en Cuarentena y Villa Guayacán no tiene igual: contenedores cerrados, el bus urbano y el monumento de la plaza. */
-import { LIFT } from '../blocks';
 import type { Job } from '../city/paint';
 import { LOOKS } from '../city/structures';
 import { mix } from '../color';
 import { blockText } from '../font';
-import { busMesh, STEEL, stuff } from '../villa/clutter';
+import { busMesh } from '../villa/clutter';
 import { weed } from '../villa/litter';
-import { area, blood, bullets, cover, fade, fracture, line, type Matter, outline, slab, tint, under } from '../villa/masonry';
-import { Mesh, renderMesh, type Skin, type V3 } from '../villa/mesh';
-import { ribbed } from '../villa/outpost';
+import { area, blood, box, bullets, cover, fade, fracture, line, type Matter, outline, slab, tint, under } from '../villa/masonry';
+import { renderMesh } from '../villa/mesh';
 import { fillOf } from '../villa/textures';
 import { renderAt } from '../villa/work';
 import { type Ctx, graffiti } from './fronts';
 
 // ───────────────────────────── Contenedores ─────────────────────────────
 
-/** Los mismos cinco colores de siempre, en el mismo orden, comidos por el sol y la sal. */
-const PAINTS: readonly V3[] = [[142, 60, 44], [62, 96, 128], [92, 116, 74], [178, 122, 50], [132, 136, 138]];
+/** Los mismos cinco colores de siempre, en el mismo orden, comidos por el sol y la sal: el de la lámina y el de su armazón. */
+const PAINTS = [['#b5553f', '#5e2a21'], ['#5c8ab2', '#2b445c'], ['#84a468', '#40522f'], ['#dc9e4b', '#7a5023'], ['#b3b7b4', '#5c6162']] as const;
 /** Lo que les escribieron. */
 const TAGS = ['RESISTAN', 'NO ENTRAR', 'VACÍO', 'CUARENTENA', 'INFECTADOS'] as const;
 
-/** Contenedor de `length` × `width`, cerrado y con las puertas hacia +y. `tall` es su alto en el modelo. */
-function containerMesh(length: number, width: number, tall: number, paint: V3, seed: number): Mesh {
-  const mesh = new Mesh();
-  const steel = ribbed(stuff(paint, { rust: 0.42, dirt: 0.36, shine: 0.16, seed: seed + 2, size: 0.1 }));
-  const frame = stuff([paint[0] * 0.68, paint[1] * 0.68, paint[2] * 0.68], { rust: 0.5, dirt: 0.3, seed });
-  const [W, L] = [width / 2, length / 2];
-  mesh.box(0, 0, 1.4, width - 2, length - 2, tall - 2.4, steel);
-  for (const s of [-1, 1]) for (const e of [-1, 1]) mesh.box(s * (W - 1.6), e * (L - 1.6), 0, 3.4, 3.4, tall, frame);
-  for (const s of [-1, 1]) for (const z of [0.4, tall - 2.6]) mesh.box(s * (W - 1.3), 0, z, 2.8, length - 5, 2.6, frame);
-  for (const e of [-1, 1]) for (const z of [0.4, tall - 2.6]) mesh.box(0, e * (L - 1.3), z, width - 5, 2.8, 2.6, frame);
-  // Puertas: la junta, las cuatro barras y sus manijas.
-  const dark: Skin = (_x, _y, _z, _a, _b, _c, out) => { out[0] = 24; out[1] = 21; out[2] = 20; out[3] = 0; };
-  mesh.box(0, L - 0.6, 2.4, 0.9, 1.4, tall - 5, dark);
-  for (const u of [-0.32, -0.13, 0.13, 0.32]) {
-    mesh.box(u * width, L + 0.2, 2.2, 1.3, 1.4, tall - 4.4, STEEL);
-    mesh.box(u * width + (u < 0 ? 2.4 : -2.4), L + 0.6, tall * 0.42, 4.4, 1.2, 1.3, STEEL);
+/** Nervios de la lámina: un surco oscuro y su lomo al sol, de lado a lado o de arriba abajo. */
+function ribs(ctx: Ctx, x: number, y: number, w: number, h: number, across: boolean): void {
+  const n = Math.round((across ? h : w) / 6.8);
+  const step = (across ? h : w) / n;
+  for (const [color, at, wide] of [['rgba(18,12,16,0.13)', 0, 3.6], ['rgba(18,12,16,0.2)', 0.7, 2.1], ['rgba(255,246,226,0.17)', 3.9, 2.2]] as const) {
+    ctx.fillStyle = color;
+    for (let i = 0; i < n; i++) {
+      if (across) ctx.fillRect(x, y + i * step + at, w, wide);
+      else ctx.fillRect(x + i * step + at, y, wide, h);
+    }
   }
-  return mesh;
 }
 
+/** Contenedor de acero cerrado: tapa y costado acanalados, armazón, óxido y, si está a lo largo, sus puertas con las cuatro barras. */
 export function contenedor({ ctx, w, h, rise, look, rng }: Job): void {
   const long = w >= h;
-  const mesh = containerMesh((long ? w : h) - 5, (long ? h : w) - 6, rise / LIFT, PAINTS[look % PAINTS.length], look);
-  renderAt(ctx, w / 2, h / 2, (scale) => renderMesh(mesh, long ? 0 : Math.PI / 2, scale, { line: 1, melt: 1 }));
+  const [paint, frame] = PAINTS[look % PAINTS.length];
+  const [x, wide, base, depth] = [2.6, w - 5.2, h - 3, h - 6];
+  const [top, y] = [base - rise - depth, base - rise];
+  const rust = (p: Path2D, force: number): void => {
+    ctx.globalAlpha = force;
+    ctx.fillStyle = fillOf(ctx, 'oxido', [rng.range(0, 128), rng.range(0, 128)], rng.range(0.7, 1.05));
+    ctx.fill(p);
+    ctx.globalAlpha = 1;
+  };
+
+  const face = slab(x, y, wide, rise, [0, 0, 1.6, 1.6]);
+  cover(ctx, face, { tex: 'revoque', color: mix(frame, paint, 0.22) }, [look * 7, 11]);
+  ribs(ctx, x + 3, y, wide - 6, rise, false);
+  rust(face, 0.62);
+  tint(ctx, face, 'rgba(14,10,20,0.3)');
+  if (!long) {
+    // Puertas: la junta, las cuatro barras y sus manijas.
+    const cx = w / 2;
+    line(ctx, [[cx, y + 2], [cx, base - 1.6]], '#120e0e', 1.3);
+    for (const u of [-0.32, -0.13, 0.13, 0.32]) {
+      line(ctx, [[cx + u * wide + 0.8, y + 2.4], [cx + u * wide + 0.8, base - 2]], 'rgba(10,8,12,0.6)', 1.6);
+      line(ctx, [[cx + u * wide, y + 2.4], [cx + u * wide, base - 2]], '#8d9290', 1.2);
+      line(ctx, [[cx + u * wide, y + rise * 0.56], [cx + u * wide + (u < 0 ? 5 : -5), y + rise * 0.56]], '#a3a8a4', 1.4);
+    }
+  }
+  // Armazón: largueros y parales.
+  for (const [ry, rh] of [[y, 2.2], [base - 2.6, 2.6]]) { tint(ctx, box(x, ry, wide, rh), frame); line(ctx, [[x, ry + 0.4], [x + wide, ry + 0.4]], 'rgba(255,240,214,0.22)', 0.7); }
+  for (const px of [x, x + wide - 3.4]) { tint(ctx, box(px, y, 3.4, rise), frame); line(ctx, [[px + 3, y], [px + 3, base]], 'rgba(255,240,214,0.16)', 0.6); }
+  under(ctx, x, y, wide, 6, 0.5);
+  outline(ctx, face, 1);
+
+  const lid = slab(x, top, wide, depth, 1.8);
+  cover(ctx, lid, { tex: 'revoque', color: paint }, [look * 13, 37]);
+  ribs(ctx, x + 3.4, top + 3.4, wide - 6.8, depth - 6.8, !long);
+  rust(lid, 0.8);
+  ctx.save();
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.globalAlpha = 0.5;
+  ctx.fillStyle = fillOf(ctx, 'nubes', [rng.range(0, 128), rng.range(0, 128)], 0.8);
+  ctx.fill(lid);
+  ctx.restore();
+  fade(ctx, x, top, wide, depth, 'rgba(255,246,224,0.14)', 'rgba(16,12,24,0.14)', 'down', lid);
+  const rim = slab(x + 1.4, top + 1.4, wide - 2.8, depth - 2.8, 1.2);
+  outline(ctx, rim, 2.6, mix(frame, paint, 0.45));
+  outline(ctx, slab(x + 2.8, top + 2.8, wide - 5.6, depth - 5.6, 0.8), 0.6, 'rgba(16,10,14,0.55)');
+  for (const px of [x, x + wide - 4.6]) for (const py of [top, y - 4.6]) { const lug = slab(px, py, 4.6, 4.6, 0.9); tint(ctx, lug, frame); outline(ctx, lug, 0.5); }
+  outline(ctx, lid, 1);
+  line(ctx, [[x + 1.6, y + 0.5], [x + wide - 1.6, y + 0.5]], 'rgba(255,240,214,0.3)', 0.8);
   if (!long) return;
+
   // Su número de siempre, con plantilla, y a veces lo que le escribieron.
-  ctx.globalAlpha = 0.82;
   const id = look % LOOKS.contenedor!;
-  blockText(ctx, `Q-${10 + id}`, w * 0.1 + 15, h - 7.4, 7.2, { align: 'center', color: '#e6dcc4', maxWidth: 30 });
+  ctx.globalAlpha = 0.86;
+  blockText(ctx, `Q-${10 + id}`, w * 0.1 + 15, base - 4.6, 7.4, { align: 'center', color: '#e6dcc4', maxWidth: 30 });
   ctx.globalAlpha = 1;
-  if (id % 3 !== 1) graffiti(ctx, w * 0.62, h - 7, 7.4, rng, TAGS[Math.floor(id / 3) % TAGS.length]);
-  else bullets(ctx, w * 0.62, h - 10, 34, 6, rng);
+  if (id % 3 !== 1) graffiti(ctx, w * 0.62, base - 4.4, 7.4, rng, TAGS[Math.floor(id / 3) % TAGS.length]);
+  else bullets(ctx, w * 0.62, base - 7.4, 34, 6, rng);
 }
 
 /** Bus urbano abandonado en la avenida: vidrios rotos, óxido y las llantas bajas. */

@@ -1,5 +1,5 @@
 /**
- * Refugios de Villa Guayacán: un almacén que alguien reforzó. Ladrillo pañetado y pintado del color de lo que guarda, láminas soldadas en
+ * Refugios de las dos ciudades realistas: un almacén que alguien reforzó. Ladrillo pañetado y pintado del color de lo que guarda, láminas soldadas en
  * las ventanas, puerta de acero y trincheras de sacos.
  */
 import type { RefugeKind } from '../../config/types';

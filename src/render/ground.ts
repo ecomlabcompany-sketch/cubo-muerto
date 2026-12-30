@@ -15,12 +15,12 @@ import { cornerOf, type WallPiece } from './walls';
 /** Lado de cada trozo de suelo, en casillas y en unidades. */
 const CHUNK_CELLS = 10;
 export const CHUNK = CHUNK_CELLS * CELL;
-/** Trozos de suelo que se guardan a la vez; los más viejos se vuelven a dibujar si hacen falta. */
-const MAX_CHUNKS = 42;
+/** Trozos de suelo que se guardan a la vez, como mucho; los más viejos se vuelven a dibujar si hacen falta. */
+export const MAX_CHUNKS = 42;
 /** Con cuánta distancia se prepara el suelo de la ciudad antes de que se vea. */
 const AHEAD = 230;
 
-/** Color medio de cada suelo de Villa Guayacán ya pintado. */
+/** Color medio de cada suelo de la ciudad realista ya pintado. */
 const PLAIN: Readonly<Record<Floor, string>> = {
   [Floor.Street]: '#645e55', [Floor.Crossing]: '#797267', [Floor.Walk]: '#9e917b', [Floor.Plaza]: '#9e8c6f', [Floor.Yard]: '#63584e', [Floor.Grass]: '#5e6530', [Floor.Pitch]: '#6a7235', [Floor.Cobble]: '#87755d',
 };
@@ -45,12 +45,16 @@ const eachChunk = (v: View, visit: (cx: number, cy: number) => void): void => {
 export class Ground {
   private readonly theme: Theme;
   private readonly chunks = new Map<string, Sprite['image']>();
+  /** Trozos comprimidos. */
+  private readonly stowed = new Map<string, Blob>();
   private readonly scale: number;
   private readonly speckle: HTMLCanvasElement;
   /** Calles, aceras y parques; null en los mapas de tapete. */
   private readonly streets: { paint(ctx: CanvasRenderingContext2D, area: Area): void } | null;
   /** Hasta dónde puede llegar la sombra de un edificio. */
   private readonly reach: number;
+  /** Cuántos trozos se guardan. El explorador lo baja cuando le bastan menos. */
+  most = MAX_CHUNKS;
 
   constructor(private readonly map: GameMap, private readonly walls: readonly WallPiece[], scale: number) {
     this.theme = THEMES[map.theme];
@@ -74,7 +78,7 @@ export class Ground {
       this.chunks.set(key, chunk); // al final: el recién usado es el último en borrarse
       ctx.drawImage(chunk, cx * CHUNK, cy * CHUNK, CHUNK + 0.5, CHUNK + 0.5);
     });
-    while (this.chunks.size > MAX_CHUNKS) this.chunks.delete(this.chunks.keys().next().value!);
+    while (this.chunks.size > this.most) this.chunks.delete(this.chunks.keys().next().value!);
   }
 
   /**
@@ -115,6 +119,46 @@ export class Ground {
     eachChunk(view, (cx, cy) => {
       const key = `${cx},${cy}`;
       if (cx >= 0 && cy >= 0 && cx * CHUNK < this.map.width && cy * CHUNK < this.map.height && !this.chunks.has(key)) list.push({ cx, cy, key });
+    });
+    return list;
+  }
+
+  /** Cuenta como recién usados los trozos de una zona: los que están por verse no se sueltan antes que los que ya quedaron atrás. */
+  hold(view: View): void {
+    eachChunk(view, (cx, cy) => {
+      const key = `${cx},${cy}`;
+      const chunk = this.chunks.get(key);
+      if (!chunk) return;
+      this.chunks.delete(key);
+      this.chunks.set(key, chunk);
+    });
+  }
+
+  /** Guarda un trozo comprimido, para no tener que pintarlo otra vez. */
+  stow(key: string, packed: Blob): void {
+    this.stowed.set(key, packed);
+  }
+
+  /** ¿Está guardado comprimido? */
+  isStowed(key: string): boolean {
+    return this.stowed.has(key);
+  }
+
+  /** Abre un trozo guardado. El navegador lo descomprime en otro hilo. */
+  async open(key: string): Promise<void> {
+    const image = await createImageBitmap(this.stowed.get(key)!);
+    const [canvas, ctx] = makeCanvas(image.width, image.height);
+    ctx.drawImage(image, 0, 0);
+    image.close();
+    this.keep(key, canvas);
+  }
+
+  /** Los trozos del mapa entero que no se han guardado. */
+  unstowed(): { cx: number; cy: number; key: string }[] {
+    const list: { cx: number; cy: number; key: string }[] = [];
+    eachChunk({ x: 0, y: 0, w: this.map.width, h: this.map.height }, (cx, cy) => {
+      const key = `${cx},${cy}`;
+      if (!this.stowed.has(key)) list.push({ cx, cy, key });
     });
     return list;
   }

@@ -1,5 +1,5 @@
 /**
- * Refugios de Cuarentena, en cartón como el resto de la maqueta: una caja pintada del color de lo que guarda, con láminas clavadas en las
+ * Refugios en cartón, para una ciudad sin `estilo: real` (hoy no hay ninguna): una caja pintada del color de lo que guarda, con láminas clavadas en las
  * ventanas y bolsitas de té como sacos. Sin recortes (`clip`): así los puede pintar otro hilo.
  */
 import { BONE, INK } from '../../config/palette';

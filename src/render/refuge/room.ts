@@ -17,7 +17,7 @@ export const ENTRY = 24;
 /** Lo que se corre cada hoja al abrir. */
 export const SLIDE = CELL;
 
-/** Quien pinta un estilo: el de cartón de Cuarentena o el realista de Villa Guayacán. Cada función pinta una parte del refugio. */
+/** Quien pinta un estilo: el de cartón o el realista. Cada función pinta una parte del refugio. */
 export interface Painter {
   /** Piso, con las sombras y la luz de adentro. */
   floor(ctx: CanvasRenderingContext2D, room: Room): void;
