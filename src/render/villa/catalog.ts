@@ -21,7 +21,7 @@ import { hospital } from './hospital';
 import { apartamentos, contencion } from './apartments';
 import { renderMesh } from './mesh';
 import { cola, helicoptero, invernadero, quiosco, tronco } from './park';
-import { armyTruck, deadLight, jersey, perimeter, sandbags, tent, trash, watchtower } from './army';
+import { armyTruck, deadLight, jersey, perimeter, sandbags, tent, watchtower } from './army';
 import { rngOf } from './flats';
 import { NORMAL_RISE, oval, renderAt, type Ring, type Work } from './work';
 
@@ -71,15 +71,23 @@ const ART: Readonly<Partial<Record<PieceKind, Art>>> = {
 /** Altura de las construcciones de letra que cambian de tamaño en este estilo. */
 export const BLOCK_RISE: Readonly<Partial<Record<CityPiece, number>>> = { muro: 26 };
 
+/** Planta de la sombra de una construcción de letra que no llena sus casillas. Las demás la dan con todas. */
+export const castOf = (kind: CityPiece, w: number, h: number): Ring[] | undefined => (
+  kind === 'barrera' && h > w ? [[[w / 2 - 10, 1], [w / 2 + 10, 1], [w / 2 + 10, h - 1], [w / 2 - 10, h - 1]]] : undefined
+);
+
 /** Pinta una construcción de letra. */
 export function paintBlock(ctx: Ctx, kind: CityPiece, w: number, h: number, rise: number, look: number, rng: Rng): boolean {
   switch (kind) {
     case 'muro': perimeter(ctx, w, h, rise, look, rng); return true;
     case 'sacos': sandbags(ctx, w, h, rng); return true;
-    case 'barrera': jersey(ctx, w, h, rng); return true;
+    case 'barrera':
+      if (h > w) street.barreras({ ctx, w, h, rise, look, rng });
+      else jersey(ctx, w, h, rng);
+      return true;
     case 'torre': watchtower(ctx, w, h, rng); return true;
     case 'carpa': tent(ctx, w, h, look % 2 === 0, rng); return true;
-    case 'basura': trash(ctx, w, h, rng); return true;
+    case 'basura': street.basura({ ctx, w, h, rise, look, rng }); return true;
     case 'semaforo': deadLight(ctx, w, h, rng); return true;
     // El primer bit de la variante dice si va en el andén, y el resto, su especie. Lo que pase de ahí solo le cambia la copa.
     case 'arbol': tree(ctx, w, h, (look % LOOKS.arbol!) >> 1, rng, look % 2 === 1); return true;

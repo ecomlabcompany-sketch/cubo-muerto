@@ -416,10 +416,6 @@ function dirtTile(): Float32Array {
   return dirt;
 }
 
-/**
- * Dos capas de nubes de mugre muy grandes, a la medida de un lienzo, para multiplicarlas encima. Es lo mismo que rellenar dos
- * veces con el material `nubes` agrandado, pero ese relleno se llevaba más de la mitad del tiempo de pintar el suelo.
- */
 /** Renglones de mugre que se calculan antes de pasarlos al lienzo. */
 const BAND = 32;
 
@@ -446,6 +442,10 @@ function dirtLine(pixels: Uint32Array, from: number, w: number, { at: a1, t: t1,
   }
 }
 
+/**
+ * Dos capas de nubes de mugre muy grandes, a la medida de un lienzo, para multiplicarlas encima. Es lo mismo que rellenar dos
+ * veces con el material `nubes` agrandado, pero ese relleno se llevaba más de la mitad del tiempo de pintar el suelo.
+ */
 export function dirtOver(ctx: CanvasRenderingContext2D, layersAt: readonly (readonly [x: number, y: number, size: number])[], force: number): HTMLCanvasElement {
   const tile = dirtTile();
   const { width: w, height: h } = ctx.canvas;

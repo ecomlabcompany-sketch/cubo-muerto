@@ -14,7 +14,7 @@ import { type CityPiece, LOOKS, OVERHANG, paintStructure, RISE, SHADE, WEARS } f
 import { alpha, shade } from './color';
 import { INSIDE, OUTSIDE, paintPart, type RefugePart } from './refuge/parts';
 import { TALL } from './refuge/room';
-import { artOf, BLOCK_RISE, paintBlock, stands, type Strip, stripsOf, variantOf as looksOf } from './villa/catalog';
+import { artOf, BLOCK_RISE, castOf, paintBlock, stands, type Strip, stripsOf, variantOf as looksOf } from './villa/catalog';
 import { rngOf } from './villa/flats';
 import { BLOOMING } from './villa/trees';
 
@@ -76,6 +76,7 @@ function split(map: GameMap): WallPiece[] {
     pieces.push({
       cx, cy, w, h, style, variant, look: (variant % looks) + looks * wear, baseY: (cy + h) * CELL,
       rise: city ? (style === 'muro' && map.wallRise ? map.wallRise : map.real ? BLOCK_RISE[style as CityPiece] : undefined) ?? RISE[style as CityPiece] : WALL_RISE, shade: city ? SHADE[style as CityPiece] : WALL_RISE,
+      cast: city && map.real ? castOf(style as CityPiece, w * CELL, h * CELL) : undefined,
     });
   };
   const walled = map.theme === 'ciudad';

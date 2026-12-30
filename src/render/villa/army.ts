@@ -59,12 +59,11 @@ export function sandbags(ctx: Ctx, w: number, h: number, rng: Rng): void {
   }
 }
 
-/** Barrera de concreto en cuña, con restos de pintura. */
+/** Barreras de concreto en cuña, a lo ancho, con restos de pintura. */
 export function jersey(ctx: Ctx, w: number, h: number, rng: Rng): void {
-  const long = w >= h;
-  const n = Math.max(1, Math.round((long ? w : h) / 35));
+  const n = Math.max(1, Math.round(w / 35));
   for (let i = 0; i < n; i++) {
-    const [x, y, bw] = long ? [i * 35 + 1.4, h / 2 + 6, 32.4] : [w / 2 - 9, i * 35 + 30, 18];
+    const [x, y, bw] = [i * 35 + 1.4, h / 2 + 6, 32.4];
     const tall = 14;
     const top = soft([[x + 1.6, y - tall - 5], [x + bw - 1.6, y - tall - 5], [x + bw - 1.6, y - tall], [x + 1.6, y - tall]], [2, 2, 0, 0]);
     const face = soft([[x + 1.6, y - tall], [x + bw - 1.6, y - tall], [x + bw - 1, y - 5], [x + bw + 1, y], [x - 1, y], [x + 1, y - 5]], [0, 0, 2.4, 1.6, 1.6, 2.4]);
@@ -243,8 +242,7 @@ export function tent(ctx: Ctx, w: number, h: number, medical: boolean, rng: Rng)
 }
 
 /** Bolsas negras y cajas mojadas. */
-export function trash(ctx: Ctx, w: number, h: number, rng: Rng): void {
-  const n = Math.round((w * h) / 210);
+export function trash(ctx: Ctx, w: number, h: number, rng: Rng, n: number): void {
   const items = Array.from({ length: n }, () => ({ x: rng.range(6, w - 6), y: rng.range(9, h - 3), r: rng.range(5, 8.4), k: rng.next() })).sort((a, b) => a.y - b.y);
   for (const { x, y, r, k } of items) {
     if (k < 0.24) {
