@@ -4,10 +4,10 @@ import { parseMap } from '../src/world/map';
 import { validateMap } from '../src/world/validate';
 
 describe('mapas', () => {
-  it('son 20, con nombre e identificador únicos', () => {
-    expect(MAPS).toHaveLength(20);
-    expect(new Set(MAPS.map((m) => m.id)).size).toBe(20);
-    expect(new Set(MAPS.map((m) => m.name)).size).toBe(20);
+  it('son 23, con nombre e identificador únicos', () => {
+    expect(MAPS).toHaveLength(23);
+    expect(new Set(MAPS.map((m) => m.id)).size).toBe(23);
+    expect(new Set(MAPS.map((m) => m.name)).size).toBe(23);
   });
 
   it.each(MAPS.map((m) => [m.name, m] as const))('%s es válido', (_name, map) => {

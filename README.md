@@ -141,7 +141,7 @@ Añade `?debug=1` a la dirección: fijar multiplicador, sumar dinero, dar armas 
 
 ## Decisiones de diseño
 
-- **Aspecto y mapas propios.** El mundo es una maqueta de cartón sobre un tapete de corte, y las 20 arenas tienen trazado y concepto originales, de sala pequeña a ciudad entera.
+- **Aspecto y mapas propios.** El mundo es una maqueta de cartón sobre un tapete de corte, y las 23 arenas tienen trazado y concepto originales, de sala pequeña a ciudad entera.
 - **Cubos redondeados:** todo lo que se dibuja tiene las esquinas suaves; las letras, los menús y el marcador, no. Cuánto se redondea cada cosa son números sueltos: `ROUND` y `SPOT` en `src/render/blocks.ts` (figuras, y sus ojos, botones y manchas), `CORNER` en `src/render/walls.ts` (cajas, dominós y dados), `corner` en `src/render/city/paint.ts` (Cuarentena) y `BEVEL` en `src/render/villa/mesh.ts` (objetos de Villa Guayacán). Un bloque con `round: 0` queda en punta. Los dibujos por cuadritos, como las letras FBI o el camuflaje, van con `pixels()`, que solo redondea las puntas de la mancha entera. Las figuras no se trazan en el lienzo: sus píxeles se calculan uno por uno (`src/render/raster.ts`, y `deep.ts` para el preso gigante), que con tantas curvas resulta más rápido.
 - **Munición infinita.** Un arma conseguida ya no se agota, aunque en los mapas con refugios hay que recargarla; las cajas siguen dando las que falten. Se cambia con `AMMO.infinite` en `src/config/balance.ts`: en `false` vuelve la munición limitada.
 - **Curva de cada dificultad.** Cada una tiene su propio ritmo de aparición y crecimiento, ajustado con partidas simuladas.
