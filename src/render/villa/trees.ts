@@ -91,6 +91,9 @@ function branches(ctx: Ctx, x: number, y: number, tall: number, reach: number, r
 /** Variante desde la que un árbol de letra es un guayacán en flor: una por cada color de `BLOOMS`. */
 export const BLOOMING = 9;
 
+/** Cómo está un árbol de letra según su variante. */
+export const stateOf = (look: number): 'flor' | 'quemado' | 'seco' | 'verde' => (look >= BLOOMING ? 'flor' : look % 6 === 5 ? 'quemado' : look % 7 === 3 ? 'seco' : 'verde');
+
 /** Árbol de letra. Uno de cada seis está seco o chamuscado. `paved` lo pone en su cuadro de tierra, en el andén. */
 export function tree(ctx: Ctx, w: number, h: number, look: number, rng: Rng, paved: boolean): void {
   const big = w > 40;
@@ -104,20 +107,21 @@ export function tree(ctx: Ctx, w: number, h: number, look: number, rng: Rng, pav
     outline(ctx, p, 0.6);
   }
   const [r, lift] = big ? [35, 34] : [21, 25];
-  if (look >= BLOOMING) {
+  const state = stateOf(look);
+  if (state === 'flor') {
     trunk(ctx, cx, foot, big ? 5.4 : 3.4, lift, rng, '#75624f');
     branches(ctx, cx, foot - lift + 6, r * 0.9, r * 0.8, rng);
     crown(ctx, cx, foot - lift - r * 0.4, r, r * 0.82, BLOOM[BLOOMS[look - BLOOMING]], rng, 0.95);
     return;
   }
-  const dead = look % 6 === 5;
+  const dead = state === 'quemado';
   trunk(ctx, cx, foot, big ? 6 : 3.6, lift, rng, dead ? '#4a4038' : '#6d5742');
   if (dead) {
     branches(ctx, cx, foot - lift + 4, big ? 34 : 22, r, rng, '#3b322c');
     return;
   }
   branches(ctx, cx, foot - lift + 6, r * 0.7, r * 0.6, rng);
-  crown(ctx, cx + rng.range(-1.5, 1.5), foot - lift - r * 0.4, r, r * 0.84, look % 7 === 3 ? DRY : GREENS[look % GREENS.length], rng);
+  crown(ctx, cx + rng.range(-1.5, 1.5), foot - lift - r * 0.4, r, r * 0.84, state === 'seco' ? DRY : GREENS[look % GREENS.length], rng);
 }
 
 /** Guayacán: florece sin hojas, con las ramas a la vista. */
