@@ -233,7 +233,8 @@ export class WallArt {
     const h = p.h * CELL;
     const sprite = makeSprite(w + OVERHANG * 2, h + p.rise + OVERHANG * 2, OVERHANG, p.rise + OVERHANG, Math.min(this.scale, 2.5), (ctx) => {
       const rng = new Rng(look * 977 + p.w * 31 + p.h * 57);
-      if (!this.real || !paintBlock(ctx, kind, w, h, p.rise, look, rng)) paintStructure(ctx, kind, w, h, look, rng);
+      if (this.real) paintBlock(kind, { ctx, w, h, rise: p.rise, look, rng });
+      else paintStructure(ctx, kind, w, h, look, rng);
     });
     return [{ key: this.keyOf(p), sprite }];
   }

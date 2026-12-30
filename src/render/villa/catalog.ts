@@ -1,7 +1,7 @@
 /** Quién dibuja cada pieza de la segunda sección de un mapa, cuánto asoma y qué sombra da. */
 import { CELL } from '../../config/balance';
-import type { Rng } from '../../core/rng';
 import { occupies, type Piece, type PieceKind } from '../../world/pieces';
+import type { Job } from '../city/paint';
 import { type CityPiece, LOOKS } from '../city/structures';
 import { casa, edificio, tienda } from '../cuarentena/buildings';
 import { comisaria } from '../cuarentena/police';
@@ -24,8 +24,6 @@ import { cola, helicoptero, invernadero, quiosco, tronco } from './park';
 import { armyTruck, deadLight, jersey, perimeter, sandbags, tent, watchtower } from './army';
 import { rngOf } from './flats';
 import { NORMAL_RISE, oval, renderAt, type Ring, type Work } from './work';
-
-type Ctx = CanvasRenderingContext2D;
 
 interface Art {
   paint: (work: Work) => void;
@@ -76,38 +74,26 @@ export const castOf = (kind: CityPiece, w: number, h: number): Ring[] | undefine
   kind === 'barrera' && h > w ? [[[w / 2 - 10, 1], [w / 2 + 10, 1], [w / 2 + 10, h - 1], [w / 2 - 10, h - 1]]] : undefined
 );
 
+/** Quién pinta cada construcción de letra. */
+const BLOCKS: Readonly<Record<CityPiece, (job: Job) => void>> = {
+  edificio, tienda, casa, comisaria, hospital: clinic, mercado, taller,
+  contenedor: street.contenedor, basura: street.basura, bus: street.bus, monumento: street.monumento,
+  muro: ({ ctx, w, h, rise, look, rng }) => perimeter(ctx, w, h, rise, look, rng),
+  sacos: ({ ctx, w, h, rng }) => sandbags(ctx, w, h, rng),
+  barrera: (job) => (job.h > job.w ? street.barreras(job) : jersey(job.ctx, job.w, job.h, job.rng)),
+  torre: ({ ctx, w, h, rng }) => watchtower(ctx, w, h, rng),
+  carpa: ({ ctx, w, h, look, rng }) => tent(ctx, w, h, look % 2 === 0, rng),
+  semaforo: ({ ctx, w, h, rng }) => deadLight(ctx, w, h, rng),
+  // El primer bit de la variante dice si va en el andén, y el resto, su especie. Lo que pase de ahí solo le cambia la copa.
+  arbol: ({ ctx, w, h, look, rng }) => tree(ctx, w, h, (look % LOOKS.arbol!) >> 1, rng, look % 2 === 1),
+  camion: ({ ctx, w, h, look }) => {
+    const long = w >= h;
+    renderAt(ctx, w / 2, h / 2, (scale) => renderMesh(armyTruck((long ? w : h) - 6, (long ? h : w) - 12, look), long ? 0 : Math.PI / 2, scale));
+  },
+};
+
 /** Pinta una construcción de letra. */
-export function paintBlock(ctx: Ctx, kind: CityPiece, w: number, h: number, rise: number, look: number, rng: Rng): boolean {
-  switch (kind) {
-    case 'muro': perimeter(ctx, w, h, rise, look, rng); return true;
-    case 'sacos': sandbags(ctx, w, h, rng); return true;
-    case 'barrera':
-      if (h > w) street.barreras({ ctx, w, h, rise, look, rng });
-      else jersey(ctx, w, h, rng);
-      return true;
-    case 'torre': watchtower(ctx, w, h, rng); return true;
-    case 'carpa': tent(ctx, w, h, look % 2 === 0, rng); return true;
-    case 'basura': street.basura({ ctx, w, h, rise, look, rng }); return true;
-    case 'semaforo': deadLight(ctx, w, h, rng); return true;
-    // El primer bit de la variante dice si va en el andén, y el resto, su especie. Lo que pase de ahí solo le cambia la copa.
-    case 'arbol': tree(ctx, w, h, (look % LOOKS.arbol!) >> 1, rng, look % 2 === 1); return true;
-    case 'camion': {
-      const long = w >= h;
-      renderAt(ctx, w / 2, h / 2, (scale) => renderMesh(armyTruck((long ? w : h) - 6, (long ? h : w) - 12, look), long ? 0 : Math.PI / 2, scale));
-      return true;
-    }
-    case 'edificio': edificio({ ctx, w, h, rise, look, rng }); return true;
-    case 'tienda': tienda({ ctx, w, h, rise, look, rng }); return true;
-    case 'casa': casa({ ctx, w, h, rise, look, rng }); return true;
-    case 'comisaria': comisaria({ ctx, w, h, rise, look, rng }); return true;
-    case 'hospital': clinic({ ctx, w, h, rise, look, rng }); return true;
-    case 'mercado': mercado({ ctx, w, h, rise, look, rng }); return true;
-    case 'taller': taller({ ctx, w, h, rise, look, rng }); return true;
-    case 'contenedor': street.contenedor({ ctx, w, h, rise, look, rng }); return true;
-    case 'bus': street.bus({ ctx, w, h, rise, look, rng }); return true;
-    case 'monumento': street.monumento({ ctx, w, h, rise, look, rng }); return true;
-  }
-}
+export const paintBlock = (kind: CityPiece, job: Job): void => BLOCKS[kind](job);
 
 /** ¿Es una pieza que se levanta? Lo que no está aquí va pintado en el suelo o es un vehículo. */
 export const stands = (p: Piece): boolean => p.kind in ART;
