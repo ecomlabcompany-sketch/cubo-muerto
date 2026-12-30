@@ -45,3 +45,5 @@ export function paintStructure(ctx: CanvasRenderingContext2D, kind: CityPiece, w
 export const LOOKS: Readonly<Partial<Record<CityPiece, number>>> = {
   muro: 6, barrera: 1, sacos: 3, basura: 2, contenedor: 40, carpa: 2, camion: 1, bus: 1, torre: 1, arbol: 22, monumento: 1, semaforo: 1,
 };
+/** Cuántas veces más hay en un mapa con `variedad`: el mismo objeto con otros daños, otras manchas y otra inclinación. */
+export const WEARS = 5;

@@ -3,6 +3,7 @@ tema: ciudad
 estilo: real
 muro: 20
 doble línea: 5
+variedad: 40396
 minimapa: sí
 duelo: 40
 ---
@@ -95,13 +96,12 @@ barrio Q4 "Base militar" suelo=base 89,1 26x39
 barrio Q5 "Apartamentos del oeste" suelo=patio 1,16 28x24
 barrio Q6 "Cuadra de las tiendas" suelo=patio 29,16 30x24
 barrio Q7 "Parqueadero" suelo=patio 59,16 30x24
-barrio Q8 "Mercado" suelo=patio 1,40 28x24
+barrio Q8 "Mercado y casas del sur" suelo=patio 1,40 28x39
 barrio Q9 "Plaza" suelo=patio 29,40 60x24
 barrio Q10 "Taller" suelo=patio 89,40 26x24
-barrio Q11 "Casas del sur" suelo=tribuna 1,64 28x15
-barrio Q12 "Centro viejo" suelo=patio 29,64 30x15
-barrio Q13 "Hotel y banco" suelo=patio 59,64 30x15
-barrio Q14 "Parque" suelo=bosque 89,64 26x15
+barrio Q11 "Centro viejo" suelo=patio 29,64 30x15
+barrio Q12 "Hotel y banco" suelo=patio 59,64 30x15
+barrio Q13 "Parque" suelo=bosque 89,64 26x15
 
 // Guayacanes: los árboles de letra que están en flor. Los demás son verdes.
 florece amarillo 6,13 ; 8,2 ; 20,35 ; 44,36 ; 43,45 ; 103,45 ; 38,49 ; 62,51 ; 47,67
@@ -135,6 +135,136 @@ combate 38,37 6x3 giro=-10 sangre=0 semilla=45
 hollin 44,40 5x4
 frenada 49,38 8x3 giro=186
 cascotes 53,34 2x3 semilla=46
+// Hospital
+pintada 69,11 8x1 texto=AMBULANCIAS
+combate 77,8 5x3 giro=168 semilla=51
+papeles 71,8 4x2 semilla=52
+cascotes 66,8 3x1 semilla=53
+combate 80,12 4x2 sangre=0 semilla=54
+// Calles del norte
+frenada 3,15 9x2 giro=5 semilla=61
+papeles 11,16 8x2 cuantos=5 semilla=62
+combate 18,15 4x2 sangre=0 semilla=63
+hollin 46,17 4x3 fuerza=0.56 semilla=1581
+frenada 55,6 7x2 giro=88 semilla=65
+cascotes 57,11 3x1 semilla=66
+combate 57,15 5x3 sangre=0 semilla=67
+hollin 69,14 3x4 fuerza=0.56 semilla=1581
+frenada 73,16 8x2 giro=184 semilla=69
+papeles 74,14 5x3 cuantos=5 semilla=70
+cascotes 87,11 3x1 semilla=71
+combate 86,15 5x3 sangre=0 semilla=72
+pintada 59,21 3x2 texto=PARE semilla=73
+pintada 89,21 3x2 texto=PARE semilla=74
+// Base militar
+frenada 100,16 7x2 giro=-8 semilla=81
+combate 109,14 4x3 sangre=0 semilla=82
+papeles 101,17 6x1 semilla=83
+combate 96,23 6x1 semilla=84
+cascotes 94,10 1x2 semilla=86
+combate 100,32 5x2 sangre=0 semilla=87
+papeles 106,31 3x3 cuantos=4 semilla=88
+combate 107,26 2x2 sangre=0 semilla=89
+// Apartamentos del oeste
+cascotes 18,27 4x2 semilla=91
+compras 13,27 4x1 semilla=92
+combate 3,34 6x1 sangre=0 semilla=93
+papeles 15,34 6x1 semilla=94
+cascotes 11,30 2x3 semilla=95
+hollin 25,31 3x4 fuerza=0.56 semilla=11348
+combate 27,27 4x3 giro=70 sangre=0 semilla=97
+papeles 28,24 3x4 cuantos=4 semilla=98
+// Parqueadero
+puestos 64,22 20x3 corre=0.5 semilla=101
+puestos 64,27 20x3 corre=1.5 semilla=102
+puestos 64,31 20x3 corre=0.5 semilla=103
+combate 66,25 6x3 sangre=0 semilla=104
+papeles 76,25 6x3 cuantos=8 semilla=105
+cascotes 67,22 3x1 semilla=106
+combate 78,30 4x2 sangre=0 semilla=107
+hollin 57,26 4x3 fuerza=0.56 semilla=11348
+combate 56,31 5x2 giro=-24 sangre=0 semilla=109
+hollin 87,30 4x3 fuerza=0.56 semilla=2870
+// Avenida y los dos retenes
+pintada 20,39 3x2 texto=ALTO semilla=121
+combate 7,40 5x3 giro=12 semilla=122
+combate 12,37 4x2 sangre=0 semilla=123
+frenada 12,41 9x2 giro=-6 semilla=124
+cascotes 10,43 2x1 semilla=125
+papeles 3,41 5x3 cuantos=5 semilla=126
+hollin 62,37 4x3 fuerza=0.56 semilla=1873
+papeles 64,42 8x3 cuantos=10 semilla=128
+combate 60,43 5x2 sangre=0 semilla=129
+frenada 72,41 9x2 giro=174 semilla=130
+combate 78,38 4x3 sangre=0 semilla=131
+combate 87,41 4x3 sangre=0 semilla=132
+pintada 94,41 3x2 texto=ALTO semilla=133
+frenada 98,39 6x2 giro=186 semilla=134
+combate 106,40 5x3 giro=-10 semilla=135
+combate 110,42 4x2 sangre=0 semilla=136
+cascotes 107,43 2x1 semilla=137
+// Mercado
+puestos 3,56 15x3 corre=0.5 semilla=141
+compras 7,55 6x1 semilla=142
+combate 13,55 5x2 giro=8 semilla=143
+cascotes 3,55 3x1 semilla=144
+papeles 18,54 4x3 cuantos=5 semilla=145
+hollin 15,61 4x3 fuerza=0.56 semilla=2428
+frenada 7,63 8x2 giro=176 semilla=147
+papeles 1,62 6x3 cuantos=4 semilla=148
+combate 27,51 4x3 sangre=0 semilla=149
+frenada 25,55 7x2 giro=86 semilla=150
+// Plaza
+papeles 49,47 9x3 cuantos=8 semilla=161
+combate 66,53 7x2 giro=-6 semilla=162
+combate 72,59 5x1 sangre=0 semilla=163
+papeles 74,53 7x2 cuantos=7 semilla=164
+combate 36,53 5x2 sangre=0 semilla=165
+papeles 34,58 6x2 cuantos=5 semilla=167
+combate 49,57 4x3 sangre=0 semilla=168
+// Calles del sur
+hollin 47,61 4x3 fuerza=0.56 semilla=15803
+hollin 43,63 4x3 fuerza=0.56 semilla=5687
+frenada 49,64 8x2 giro=172 semilla=173
+combate 57,63 5x3 giro=30 semilla=174
+papeles 63,62 8x4 cuantos=6 semilla=175
+cascotes 74,65 3x1 semilla=176
+combate 80,63 4x3 sangre=0 semilla=177
+combate 100,64 6x2 sangre=0 semilla=178
+papeles 93,63 6x3 cuantos=5 semilla=179
+frenada 103,63 8x2 giro=176 semilla=180
+cascotes 28,77 3x1 semilla=181
+cascotes 57,77 3x1 semilla=182
+cascotes 87,77 3x1 semilla=183
+frenada 25,71 8x2 giro=93 semilla=184
+combate 57,71 5x2 sangre=0 semilla=185
+combate 87,72 4x3 sangre=0 semilla=186
+// Taller
+puestos 94,48 6x3 corre=1.5 semilla=191
+hollin 97,48 3x4 fuerza=0.56 semilla=2428
+hollin 103,55 4x3 fuerza=0.56 semilla=16229
+hollin 107,56 4x3 fuerza=0.56 semilla=13355
+combate 101,54 5x2 sangre=0 semilla=195
+papeles 109,54 5x3 cuantos=5 semilla=196
+cascotes 95,55 3x1 semilla=197
+combate 95,52 5x3 sangre=0 semilla=198
+// Casas del sur y refugio de explosivos
+cascotes 3,72 4x1 semilla=201
+combate 11,74 4x3 giro=74 semilla=202
+papeles 18,72 4x2 semilla=203
+combate 19,76 4x2 sangre=0 semilla=204
+// Centro viejo, hotel y banco
+papeles 36,78 6x1 semilla=211
+compras 47,75 3x1 semilla=212
+combate 45,76 6x2 sangre=0 semilla=213
+cascotes 50,75 3x1 semilla=214
+combate 68,77 6x1 sangre=0 semilla=215
+cascotes 72,77 3x2 semilla=216
+papeles 77,76 6x2 cuantos=9 semilla=217
+// Parque
+papeles 95,75 5x3 cuantos=5 semilla=221
+combate 104,75 5x3 giro=-20 semilla=222
+combate 96,73 5x1 sangre=0 semilla=223
 
 // Refugios: solo existen contra zombies. En Duelo el mapa sigue como está arriba.
 refugio armas 9,2 8x7

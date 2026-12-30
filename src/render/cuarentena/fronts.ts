@@ -2,7 +2,7 @@
  * Piezas de fachada de Cuarentena, con los materiales de Villa Guayacán. Aquí todo es de un piso: nada sube más de lo que subía la maqueta
  * de cartón, así que cada fachada se cuenta en una franja de 15 a 31 unidades.
  */
-import type { Rng } from '../../core/rng';
+import { Rng } from '../../core/rng';
 import { mix } from '../color';
 import { awning, painted, showcase, sunny } from '../villa/commerce';
 import { bullets, box, cover, fade, fracture, gate, grime, line, type Matter, nip, outline, pane, type PaneState, shutter, sign, slab, tint, under } from '../villa/masonry';
@@ -17,11 +17,17 @@ export interface Front { ctx: Ctx; x: number; y: number; w: number; tall: number
 export const CONCRETE: Matter = { tex: 'concreto' };
 const SHUTTERS = ['#8a8d86', '#5f8290', '#9a7a58', '#6f8a70', '#a0604e'] as const;
 
-/** Lo que vendía cada local, con el color de su letrero. */
-const TRADES = [
+/** Lo que vendía cada local, con el color de su letrero. Cada edificio toma su tramo de la lista: ver `tradesOf`. */
+type Trades = readonly (readonly [name: string, color: string])[];
+const TRADES: Trades = [
   ['DROGUERÍA', '#4f7a6a'], ['PANADERÍA', '#a8783e'], ['FERRETERÍA', '#4b4f52'], ['CALZADO', '#7a4a2e'], ['PAPELERÍA', '#5b4a6a'], ['BILLARES', '#46604c'], ['MINUTOS', '#c08a24'], ['CARNES', '#93372f'],
   ['LAVANDERÍA', '#2f6f9a'], ['PELUQUERÍA', '#a8527a'], ['REPUESTOS', '#34383e'], ['HELADOS', '#4a8a84'],
-] as const;
+  ['CAFETERÍA', '#5a3f30'], ['MUEBLES', '#7a5a34'], ['LICORES', '#5e1f3a'], ['JUGUETES', '#2f7a8a'], ['TELAS', '#8a4a6a'], ['CERRAJERÍA', '#4b4f52'], ['ÓPTICA', '#2f5f7a'], ['LOTERÍA', '#b08a2a'],
+  ['SASTRERÍA', '#46505c'], ['VÍVERES', '#4f7a3a'], ['EMPEÑO', '#7a2f2a'], ['MÚSICA', '#3f3a5a'], ['VIDRIOS', '#3f7a86'], ['BICICLETAS', '#a85f2a'], ['COLCHONES', '#5b5f86'], ['RELOJES', '#3b3f44'],
+  ['EMPANADAS', '#b5683a'], ['FOTOS', '#2f5a6a'], ['VIDEOS', '#5a2f5f'], ['TINTO', '#5a3f30'],
+];
+/** Los locales de un edificio. Los cuatro que tienen comercio caen en tramos distintos: ningún letrero se repite. */
+export const tradesOf = (look: number): Trades => TRADES.slice(...([[28, 32], [0, 12], [20, 28], [12, 20]] as const)[look % 4]);
 
 /** Lo que escribieron en las paredes los que se quedaron y los que entraron a buscarlos. */
 const WORDS = ['CUARENTENA', 'NO ABRIR', 'INFECTADOS', 'EVACUADO', 'VACÍO', 'AYUDA', 'SIN AGUA', 'NO ENTRAR', 'ZONA ROJA', 'HAY VIVOS', 'RESISTAN', 'S.O.S.'] as const;
@@ -41,6 +47,14 @@ export function notice(ctx: Ctx, x: number, y: number, rng: Rng): void {
   ctx.fillStyle = 'rgba(40,36,34,0.6)';
   for (let k = -0.5; k < 3.8; k += 1.1) ctx.fillRect(-1.9, k, rng.range(2.4, 4.2), 0.45);
   ctx.restore();
+}
+
+/** Cortina de un local y, según `odds`, lo que le escribieron a `drop` del piso. Si estaba a medio abrir se baja: nadie escribe en el aire. */
+export function rolled(ctx: Ctx, x: number, base: number, w: number, h: number, color: string, rng: Rng, open: number, odds: number, size: number, drop: number): void {
+  shutter(ctx, x, base - h, w, h, color, rng, open);
+  if (!rng.chance(odds)) return;
+  if (open > 0) shutter(ctx, x, base - h, w, h, color, new Rng(Math.round(x * 7 + w)));
+  graffiti(ctx, x + w / 2, base - drop, size, rng);
 }
 
 /** Tablas clavadas de lado a lado sobre un vano. */
@@ -84,8 +98,7 @@ export function window_(ctx: Ctx, x: number, y: number, w: number, h: number, rn
 export function local(ctx: Ctx, x: number, base: number, w: number, tall: number, rng: Rng, trade: readonly [string, string]): void {
   const kind = rng.next();
   if (kind < 0.62) {
-    shutter(ctx, x, base - 17, w, 17, rng.pick(SHUTTERS), rng, kind < 0.2 ? rng.range(0.25, 0.62) : 0);
-    if (rng.chance(0.55)) graffiti(ctx, x + w / 2, base - 5, 6.2, rng);
+    rolled(ctx, x, base, w, 17, rng.pick(SHUTTERS), rng, kind < 0.2 ? rng.range(0.25, 0.62) : 0, 0.55, 6.2, 5);
   } else showcase(ctx, x, base, w, 17, rng);
   if (rng.chance(0.4)) awning(ctx, x - 1, base - 18.4, w + 2, 8.4, mix(trade[1], '#d8c9a8', 0.2), rng);
   sign(ctx, x, base - tall + 2.6, w, 8.2, trade[0], trade[1], '#f3ead2', rng, rng.chance(0.2) ? 0.045 : 0, 0.5);
@@ -129,7 +142,7 @@ function bays({ x, w }: Front, pitch: number, visit: (cx: number, step: number, 
 }
 
 /** Ladrillo a la vista: ventanas con reja, la puerta del edificio y uno que otro local. */
-export function brickFront(f: Front): void {
+export function brickFront(f: Front, shops: Trades): void {
   const { ctx, x, y, w, tall, base, rng } = f;
   const face = box(x, y, w, tall);
   cover(ctx, face, { tex: 'ladrillo' }, [rng.range(0, 60), rng.range(0, 60)]);
@@ -138,7 +151,7 @@ export function brickFront(f: Front): void {
   cover(ctx, foot, CONCRETE, [3, 5]);
   tint(ctx, foot, 'rgba(18,16,36,0.34)');
   coping(ctx, x, y, w);
-  const trades = [...TRADES];
+  const trades = [...shops];
   bays(f, 46, (cx, step, entry, i) => {
     if (entry) return entrance(ctx, cx, base, rng, '#4a4440');
     if (i % 3 === 1) return local(ctx, cx - step / 2 + 3, base, step - 6, tall, rng, trades.splice(rng.int(trades.length), 1)[0]);
@@ -193,6 +206,59 @@ export function oldFront(f: Front, color: string): void {
   ledge(ctx, x - 0.6, y, w + 1.2, 4.6);
 }
 
+/** Banco: sillería y pilastras de piedra, ventanas altas con reja, puerta de bronce y un cajero reventado. */
+export function bankFront(f: Front): void {
+  const { ctx, x, y, w, tall, base, rng } = f;
+  const pale: Matter = { tex: 'concreto', color: '#f4ecd6' };
+  const face = box(x, y, w, tall);
+  cover(ctx, face, { tex: 'concreto', color: '#dfd3b8' }, [9, 31]);
+  tint(ctx, face, 'rgba(20,16,34,0.2)');
+  for (let k = y + 9; k < base - 4; k += 4.4) line(ctx, [[x, k], [x + w, k]], 'rgba(52,40,34,0.34)', 0.6);
+  const foot = box(x, base - 4, w, 4);
+  cover(ctx, foot, CONCRETE, [3, 5]);
+  tint(ctx, foot, 'rgba(18,16,36,0.36)');
+  bays(f, 46, (cx, step, entry, i) => {
+    if (i > 0) {
+      const px = cx - step / 2;
+      const post = box(px - 3.4, y + 5, 6.8, tall - 5);
+      fade(ctx, px - 7.4, y + 5, 4, tall - 5, 'rgba(14,12,30,0)', 'rgba(14,12,30,0.4)', 'right');
+      cover(ctx, post, pale, [i * 9, 1]);
+      fade(ctx, px - 3.4, y + 5, 3.4, tall - 5, 'rgba(16,14,34,0.3)', 'rgba(16,14,34,0)', 'right');
+      outline(ctx, post, 0.6);
+      const plinth = slab(px - 4.6, base - 4.6, 9.2, 4.6, 0.8);
+      cover(ctx, plinth, pale, [i, 6]);
+      outline(ctx, plinth, 0.6);
+    }
+    if (entry) {
+      gate(ctx, cx - 11.4, base - 17.6, 11.2, 17.6, '#8a6a34', rng, rng.chance(0.5));
+      gate(ctx, cx + 0.2, base - 17.6, 11.2, 17.6, '#8a6a34', rng);
+      searched(ctx, cx + 5.8, base - 9, 3.6, rng);
+      return;
+    }
+    if (i === 1) {
+      // El cajero: le arrancaron la tapa y se llevaron la caja.
+      const [ax, aw] = [cx - 9, 18];
+      tint(ctx, box(ax, base - 15, aw, 15), '#16110f');
+      const machine = slab(ax + 3, base - 13, aw - 6, 13, 1.4);
+      cover(ctx, machine, { tex: 'revoque', color: '#5f7f8c' }, [3, 3]);
+      tint(ctx, slab(ax + 5, base - 11.4, aw - 10, 4, 0.8), '#10181c');
+      line(ctx, [[ax + 6, base - 11], [ax + 11, base - 7.8]], 'rgba(200,226,230,0.7)', 0.6);
+      tint(ctx, slab(ax + 5, base - 5.8, aw - 10, 4.6, 0.8), '#0f0c0c');
+      outline(ctx, machine, 0.7);
+      return sign(ctx, cx - 14, y + 5.2, 28, 5.8, 'CAJERO', '#2f6f9a', '#f3ead2', rng, 0.03, 0.4);
+    }
+    if (i === 5) {
+      shutter(ctx, cx - 14.6, base - 15.4, 29.2, 15.4, '#8a8d86', rng);
+      return graffiti(ctx, cx, base - 5, 6, rng, 'ROBADO', '#e6dfcd');
+    }
+    const frame = slab(cx - 9.4, y + 6, 18.8, 14.4, 1);
+    cover(ctx, frame, pale, [i, 5]);
+    outline(ctx, frame, 0.5, 'rgba(40,30,24,0.6)');
+    window_(ctx, cx - 7.4, y + 7.6, 14.8, 11.4, rng, { frame: '#8f8b80', bars: '#2b2a2c' });
+  });
+  ledge(ctx, x - 0.6, y, w + 1.2, 5.4);
+}
+
 /** Oficinas de una planta: franja de color con el nombre, vitrinas entre parales de concreto y puerta de vidrio. */
 export function officeFront(f: Front, color: string, name: string): void {
   const { ctx, x, y, w, tall, base, rng } = f;
@@ -206,8 +272,7 @@ export function officeFront(f: Front, color: string, name: string): void {
       gate(ctx, cx - 11, base - 18, 10.6, 18, '#7f98a0', rng, true);
       gate(ctx, cx + 0.6, base - 18, 10.6, 18, '#7f98a0', rng);
     } else if (rng.chance(0.3)) {
-      shutter(ctx, vx, base - 18, vw, 18, '#8f938c', rng, rng.chance(0.4) ? 0.5 : 0);
-      if (rng.chance(0.6)) graffiti(ctx, cx, base - 6, 6.4, rng);
+      rolled(ctx, vx, base, vw, 18, '#8f938c', rng, rng.chance(0.4) ? 0.5 : 0, 0.6, 6.4, 6);
     } else showcase(ctx, vx, base, vw, 18, rng);
     if (i === 0) return;
     const fin = box(cx - step / 2 - 2, y + 9, 4, tall - 9);
@@ -225,13 +290,13 @@ export function officeFront(f: Front, color: string, name: string): void {
 }
 
 /** Comercio popular: dos pinturas distintas y un local tras otro. */
-export function popularFront(f: Front, color: string): void {
+export function popularFront(f: Front, color: string, shops: Trades): void {
   const { ctx, x, y, w, tall, base, rng } = f;
   painted(ctx, x, y, w, tall, color, rng, 1.2);
   const other = x + w * 0.56;
   painted(ctx, other, y, x + w - other, tall, sunny(rng.pick(['cielo', 'coral', 'turquesa', 'ocre', 'menta']), 0.24), rng, 1.2);
   line(ctx, [[other, y], [other, base]], 'rgba(20,16,18,0.6)', 1.1);
-  const trades = [...TRADES];
+  const trades = [...shops];
   coping(ctx, x, y, w, 2.6);
   bays(f, 48, (cx, step, entry) => {
     if (entry) return entrance(ctx, cx, base, rng, '#59493c', 14, 19);
@@ -257,8 +322,7 @@ export function depotFront(f: Front, name: string): void {
       return entrance(ctx, cx, base, rng, '#6b5a46', 13, 19);
     }
     const gw = Math.min(52, step - 14);
-    shutter(ctx, cx - gw / 2, base - 21.4, gw, 21.4, i % 2 ? '#7d8a86' : '#8d7a5e', rng, rng.chance(0.4) ? rng.range(0.3, 0.6) : 0);
-    if (rng.chance(0.6)) graffiti(ctx, cx, base - 7, 7.4, rng);
+    rolled(ctx, cx - gw / 2, base, gw, 21.4, i % 2 ? '#7d8a86' : '#8d7a5e', rng, rng.chance(0.4) ? rng.range(0.3, 0.6) : 0, 0.6, 7.4, 7);
   });
   const lw = 16 + name.length * 8;
   sign(ctx, x + w * 0.5 - lw / 2, y - 11, lw, 12.4, name, '#2f4048', '#ead9a8', rng, -0.012, 0.5);

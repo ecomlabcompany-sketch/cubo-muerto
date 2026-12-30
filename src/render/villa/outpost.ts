@@ -123,30 +123,32 @@ export function antena({ ctx, w, h, rng }: Work): void {
 
 const PAINTS: Readonly<Record<string, V3>> = { verde: [92, 98, 62], blanco: [204, 200, 186], azul: [64, 96, 128], naranja: [176, 92, 44], rojo: [140, 54, 44] };
 
+/** Le marca a un material los nervios de la lámina de un contenedor. */
+export const ribbed = (steel: Skin): Skin => (x, y, z, nx, ny, nz, out) => {
+  steel(x, y, z, nx, ny, nz, out);
+  const wave = Math.sin((Math.abs(nx) > 0.6 || nz > 0.6 ? y : x) * 0.92);
+  const k = 1 + wave * 0.15;
+  out[0] *= k; out[1] *= k; out[2] *= k;
+};
+
 /** Contenedor de acero, con las puertas del extremo abiertas a la fuerza. */
 export function contenedor({ ctx, w, h, o, n }: Work): void {
   const long = w >= h;
   const L = (long ? w : h) - 16;
   const W = Math.min(long ? h : w, 74) - 14;
   const paint = PAINTS[o.color ?? 'verde'] ?? PAINTS.verde;
-  const steel = stuff(paint, { rust: 0.4, dirt: 0.4, shine: 0.16, seed: n + 2, size: 0.1 });
-  const ribbed: Skin = (x, y, z, nx, ny, nz, out) => {
-    steel(x, y, z, nx, ny, nz, out);
-    const wave = Math.sin((Math.abs(nx) > 0.6 || nz > 0.6 ? y : x) * 0.92);
-    const k = 1 + wave * 0.15;
-    out[0] *= k; out[1] *= k; out[2] *= k;
-  };
+  const wall = ribbed(stuff(paint, { rust: 0.4, dirt: 0.4, shine: 0.16, seed: n + 2, size: 0.1 }));
   const frame = stuff([paint[0] * 0.7, paint[1] * 0.7, paint[2] * 0.7], { rust: 0.5, dirt: 0.3 });
   const mesh = new Mesh();
-  mesh.box(0, 0, 2, W, L, 38, ribbed);
+  mesh.box(0, 0, 2, W, L, 38, wall);
   for (const s of [-1, 1]) for (const e of [-1, 1]) mesh.box((s * W) / 2, (e * L) / 2, 1, 3.4, 3.4, 41, frame);
   for (const s of [-1, 1]) for (const z of [1, 38.6]) mesh.box((s * W) / 2, 0, z, 3, L, 2.6, frame);
   for (const e of [-1, 1]) for (const z of [1, 38.6]) mesh.box(0, (e * L) / 2, z, W, 3, 2.6, frame);
   // Extremo abierto: lo negro de adentro y las dos hojas.
   const dark: Skin = (x, y, z, _a, _b, _c, out) => { const v = 16 + grain(x, y, z) * 12; out[0] = v + 4; out[1] = v + 1; out[2] = v; out[3] = 0; };
   mesh.box(0, L / 2 + 0.6, 4, W - 6, 1, 33, dark);
-  mesh.put(-W / 2, L / 2 + 1, 3, 0.55, 0, 0, () => mesh.box(-1, W / 4, 0, 2.4, W / 2 - 2, 35, ribbed));
-  mesh.put(W / 2, L / 2 + 1, 3, -0.2, 0, 0, () => mesh.box(1, W / 4, 0, 2.4, W / 2 - 2, 35, ribbed));
+  mesh.put(-W / 2, L / 2 + 1, 3, 0.55, 0, 0, () => mesh.box(-1, W / 4, 0, 2.4, W / 2 - 2, 35, wall));
+  mesh.put(W / 2, L / 2 + 1, 3, -0.2, 0, 0, () => mesh.box(1, W / 4, 0, 2.4, W / 2 - 2, 35, wall));
   show(ctx, w, h, mesh, (long ? -Math.PI / 2 : 0) + ((Number(o.giro ?? 0) + ((n % 3) - 1) * 2) / 360) * Math.PI * 2, 1, 1.1);
 }
 

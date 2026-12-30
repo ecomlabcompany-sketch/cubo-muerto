@@ -113,7 +113,7 @@ function camp(ctx: Ctx, x: number, y: number, rng: Rng): void {
 }
 
 /** Azotea plana con su antepecho y todo lo que cabe encima, repartido para que nada se monte. */
-export function flatRoof(ctx: Ctx, x: number, y: number, w: number, d: number, rng: Rng, look: { floor: Matter; wall: Matter; kind: 'oficina' | 'popular' | 'vidrio'; keep?: readonly [x: number, y: number, r: number] }): void {
+export function flatRoof(ctx: Ctx, x: number, y: number, w: number, d: number, rng: Rng, look: { floor: Matter; wall: Matter; kind: 'oficina' | 'popular' | 'vidrio'; keep?: readonly [x: number, y: number, r: number]; edge?: number }): void {
   const p = box(x, y, w, d);
   cover(ctx, p, look.floor, [rng.range(0, 90), rng.range(0, 90)]);
   ctx.save();
@@ -128,8 +128,10 @@ export function flatRoof(ctx: Ctx, x: number, y: number, w: number, d: number, r
   for (let k = y + rng.range(14, 26); k < y + d - 6; k += rng.range(22, 34)) line(ctx, [[x + 4, k], [x + w - 4, k + rng.range(-1, 1)]], 'rgba(40,34,34,0.22)', 1.2);
   for (let i = 0; i < (w * d) / 9000; i++) tint(ctx, slab(x + rng.range(6, w - 40), y + rng.range(10, d - 22), rng.range(14, 34), rng.range(8, 16), 3), 'rgba(30,28,32,0.3)');
   const [cols, rows] = [Math.max(1, Math.floor((w - 14) / 60)), Math.max(1, Math.floor((d - 14) / 52))];
+  // Lo que se apartan los trastos del antepecho de los lados.
+  const edge = look.edge ?? 14;
   const spots: [number, number][] = [];
-  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) spots.push([x + 14 + ((i + 0.5) * (w - 28)) / cols, y + 14 + ((j + 0.45) * (d - 18)) / rows + (i % 2 ? 6 : -4) + rng.range(-5, 5)]);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) spots.push([x + edge + ((i + 0.5) * (w - edge * 2)) / cols, y + 14 + ((j + 0.45) * (d - 18)) / rows + (i % 2 ? 6 : -4) + rng.range(-5, 5)]);
   spots.sort(() => rng.next() - 0.5);
   const list = look.kind === 'vidrio' ? ['aire', 'aire', 'ducto', 'cuarto', 'aire'] : look.kind === 'oficina' ? ['aire', 'cuarto', 'tanques', 'claraboya', 'ducto', 'campo'] : ['tanques', 'lamina', 'ropa', 'campo', 'aire', 'claraboya'];
   spots.forEach(([cx, cy], i) => {

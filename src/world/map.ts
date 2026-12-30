@@ -129,6 +129,8 @@ export interface GameMap {
   /** Lo que una ciudad realista puede pedir distinto: la altura de su muro y desde cuántas casillas de ancho lleva doble línea una calle. */
   wallRise: number | null;
   doubleLine: number | null;
+  /** Con `variedad: n`, las cosas pequeñas tienen muchos más dibujos. `n` los reparte: se elige para que dos vecinas no se repitan. */
+  variety: number;
   /** Refugios que ya están levantados. El mapa que se lee del archivo no trae ninguno. */
   refuges: readonly Refuge[];
   /** El mismo mapa con sus refugios y su propio inicio, para jugar contra zombies. null si no tiene. */
@@ -236,6 +238,7 @@ export function parseMap(id: string, source: string): GameMap {
     real: header.estilo === 'real',
     wallRise: Number(header.muro) || null,
     doubleLine: Number(header['doble línea']) || null,
+    variety: Number(header.variedad) || 0,
     duelReach: Number(header.duelo) || Infinity,
     spawns: [first, partner].filter((s): s is Spot => s !== null),
     zones, pieces, refuges: [], sheltered: null,
@@ -251,7 +254,7 @@ export function parseMap(id: string, source: string): GameMap {
   // En una ciudad con barrios, el color de cada auto sale de su lugar bien revuelto: dos vecinos rara vez coinciden.
   if (zones.length > 0) {
     for (const c of cars) {
-      const h = Math.imul(c.cells[0].cx + 17, 2654435761) ^ Math.imul(c.cells[0].cy + 5, 1597334677);
+      const h = Math.imul(c.cells[0].cx + 17, 2654435761) ^ Math.imul(c.cells[0].cy + 5, 1597334677) ^ Math.imul(map.variety, 2246822519);
       c.look ??= ((h ^ (h >>> 13)) >>> 0) % 9973;
     }
   }

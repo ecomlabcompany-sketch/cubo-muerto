@@ -63,8 +63,10 @@ export function autobus({ ctx, w, h, o, n }: Work): void {
   show(ctx, w, h, mesh, (long ? -Math.PI / 2 : 0) + (Number(o.giro ?? 0) / 360) * TAU, 1);
 }
 
-function busMesh(length: number, width: number, burnt: boolean, color: string | undefined, seed: number): Mesh {
+/** `low`: cuánto se le quita de alto, que sale de las ventanas y de los costados. */
+export function busMesh(length: number, width: number, burnt: boolean, color: string | undefined, seed: number, low = 0): Mesh {
   const mesh = new Mesh();
+  const [sill, eave] = [19 - low * 0.42, 34 - low];
   const [L, W] = [length / 2, width / 2];
   const paint: V3 = color === 'azul' ? [62, 88, 112] : color === 'verde' ? [84, 104, 78] : [146, 62, 44];
   const pillars = Math.round(length / 21);
@@ -72,10 +74,10 @@ function busMesh(length: number, width: number, burnt: boolean, color: string | 
     const nn = rough(x * 0.07 + seed, y * 0.07, z * 0.09);
     const side = Math.abs(nx) > 0.6;
     const ends = Math.abs(ny) > 0.6;
-    const band = z > 19 && z < 34;
+    const band = z > sill && z < eave;
     const slot = ((y + L) / length) * pillars;
     const post = Math.abs((slot % 1) - 0.5) > 0.43;
-    if ((side && band && !post && Math.abs(y) < L - 3) || (ends && z > 18 && z < 35 && Math.abs(x) < W - 6 && Math.abs(x) > 0.6)) {
+    if ((side && band && !post && Math.abs(y) < L - 3) || (ends && z > sill - 1 && z < eave + 1 && Math.abs(x) < W - 6 && Math.abs(x) > 0.6)) {
       const out_ = burnt || grain(Math.floor(slot) * 7.3 + (x > 0 ? 40 : 0), seed, 2) > 0.52;
       if (out_) { set(out, 15, 12, 12); return; }
       const d = nn * 0.6;
@@ -83,11 +85,11 @@ function busMesh(length: number, width: number, burnt: boolean, color: string | 
       return;
     }
     if (burnt) { CHAR(x, y, z, nx, ny, nz, out); return; }
-    let [r, g, b] = nz > 0.6 ? [170, 166, 152] : z > 34 || (z > 16.4 && z < 18.6) ? [178, 172, 156] : [paint[0], paint[1], paint[2]];
+    let [r, g, b] = nz > 0.6 ? [170, 166, 152] : z > eave || (z > sill - 2.6 && z < sill - 0.4) ? [178, 172, 156] : [paint[0], paint[1], paint[2]];
     if (side && z < 6) [r, g, b] = [52, 50, 48];
     if (ends && ny > 0 && z > 7 && z < 11 && Math.abs(x) > W - 11) { set(out, 196, 188, 160, 0.7); return; }
     if (ends && ny < 0 && z > 8 && z < 13 && Math.abs(x) > W - 8) { set(out, 130, 28, 22, 0.5); return; }
-    if (side && x > 0 && Math.abs(Math.abs(y - L * 0.72) - 8) < 0.5 && z < 34) { set(out, 26, 24, 24); return; }
+    if (side && x > 0 && Math.abs(Math.abs(y - L * 0.72) - 8) < 0.5 && z < eave) { set(out, 26, 24, 24); return; }
     const v = 0.82 + nn * 0.34;
     const rust = Math.max(0, Math.min(1, (nn - 0.6 + (z < 9 ? 0.05 : 0)) * 12));
     const dust = Math.max(0.05, Math.min(0.6, nn * 0.44 + (12 - z) * 0.03 + (nz > 0.6 ? 0.08 : 0)));
@@ -96,14 +98,14 @@ function busMesh(length: number, width: number, burnt: boolean, color: string | 
   };
   const rows: V3[][] = [];
   for (const [y, k] of [[-L, 5], [-L + 1, 2.8], [-L + 2.8, 1], [-L + 6, 0], [0, 0], [L - 6, 0], [L - 2.8, 1.1], [L - 1, 3], [L, 5.4]] as const) {
-    const [a, top] = [W - k, 39 - k * 0.7 - (burnt && Math.abs(y) < 5 ? 3 : 0)];
-    rows.push([[a, y, 5], [a + 0.2, y, 18], [a - 0.3, y, 34], [a - 3, y, top - 1], [a - 8, y, top], [0, y, top + 0.6], [-a + 8, y, top], [-a + 3, y, top - 1], [-a + 0.3, y, 34], [-a - 0.2, y, 18], [-a, y, 5]]);
+    const [a, top] = [W - k, 39 - low - k * 0.7 - (burnt && Math.abs(y) < 5 ? 3 : 0)];
+    rows.push([[a, y, 5], [a + 0.2, y, sill - 1], [a - 0.3, y, eave], [a - 3, y, top - 1], [a - 8, y, top], [0, y, top + 0.6], [-a + 8, y, top], [-a + 3, y, top - 1], [-a + 0.3, y, eave], [-a - 0.2, y, sill - 1], [-a, y, 5]]);
   }
   mesh.loft(rows, skin);
   mesh.face([...rows[rows.length - 1]].reverse(), skin);
   mesh.face(rows[0], skin);
   for (const y of [-0.3, 0.31]) for (const s of [-1, 1]) mesh.wheel(s * (W - 3), y * length, burnt ? 5 : 8, burnt ? 5.4 : 8, 7, burnt ? CHAR : RUBBER, burnt ? CHAR : STEEL);
-  if (!burnt) for (const y of [-0.24, 0.12]) mesh.box(0, y * length, 39.4, 17, 13, 3.2, stuff([142, 138, 128], { rust: 0.3 }));
+  if (!burnt) for (const y of [-0.24, 0.12]) mesh.box(0, y * length, 39.4 - low, 17, 13, 3.2, stuff([142, 138, 128], { rust: 0.3 }));
   return mesh;
 }
 
@@ -457,12 +459,13 @@ export function combate(ctx: Ctx, w: number, h: number, o: Readonly<Record<strin
 }
 
 /** Quemón en el pavimento. */
-export function hollin(ctx: Ctx, w: number, h: number, _o: Readonly<Record<string, string>>, rng: Rng): void {
+export function hollin(ctx: Ctx, w: number, h: number, o: Readonly<Record<string, string>>, rng: Rng): void {
+  const strong = `rgba(10,8,9,${0.5 * Number(o.fuerza ?? 1)})`;
   const [cx, cy] = [w / 2, h / 2];
   for (let i = 0; i < 9; i++) {
     const [x, y, r] = [cx + rng.range(-0.22, 0.22) * w, cy + rng.range(-0.22, 0.22) * h, Math.min(w, h) * rng.range(0.24, 0.5)];
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, 'rgba(10,8,9,0.5)');
+    g.addColorStop(0, strong);
     g.addColorStop(1, 'rgba(10,8,9,0)');
     ctx.fillStyle = g;
     ctx.fillRect(x - r, y - r, r * 2, r * 2);

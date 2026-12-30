@@ -10,7 +10,7 @@ import { Floor, type GameMap, type Structure, Tile, tileAt } from '../world/map'
 import { BLOOMS, occupies, type Piece } from '../world/pieces';
 import type { Refuge } from '../world/refuges';
 import { corner } from './city/paint';
-import { type CityPiece, LOOKS, OVERHANG, paintStructure, RISE, SHADE } from './city/structures';
+import { type CityPiece, LOOKS, OVERHANG, paintStructure, RISE, SHADE, WEARS } from './city/structures';
 import { alpha, shade } from './color';
 import { INSIDE, OUTSIDE, paintPart, type RefugePart } from './refuge/parts';
 import { TALL } from './refuge/room';
@@ -34,6 +34,8 @@ export interface WallPiece {
   h: number;
   style: PieceStyle;
   variant: number;
+  /** Cuál de los dibujos de su clase le toca a una construcción de la ciudad. */
+  look: number;
   /** Base de la pieza: decide el orden de dibujo. */
   baseY: number;
   /** Cuánto sube en pantalla y altura que cuenta para su sombra. */
@@ -67,16 +69,17 @@ function split(map: GameMap): WallPiece[] {
   const free = (cx: number, cy: number): boolean => isWall(cx, cy) && !taken[cy * map.cols + cx];
   const pieces: WallPiece[] = [];
 
-  const claim = (cx: number, cy: number, w: number, h: number, style: PieceStyle, variant = rng.int(1000)): void => {
+  const claim = (cx: number, cy: number, w: number, h: number, style: PieceStyle, variant = rng.int(1000), wear = 0): void => {
     for (let y = cy; y < cy + h; y++) for (let x = cx; x < cx + w; x++) taken[y * map.cols + x] = 1;
     const city = style in RISE;
+    const looks = LOOKS[style as CityPiece] ?? 5040;
     pieces.push({
-      cx, cy, w, h, style, variant, baseY: (cy + h) * CELL,
+      cx, cy, w, h, style, variant, look: (variant % looks) + looks * wear, baseY: (cy + h) * CELL,
       rise: city ? (style === 'muro' && map.wallRise ? map.wallRise : map.real ? BLOCK_RISE[style as CityPiece] : undefined) ?? RISE[style as CityPiece] : WALL_RISE, shade: city ? SHADE[style as CityPiece] : WALL_RISE,
     });
   };
   const walled = map.theme === 'ciudad';
-  for (const s of map.structures) claim(s.cx, s.cy, s.w, s.h, s.kind, variantOf(map, s));
+  for (const s of map.structures) claim(s.cx, s.cy, s.w, s.h, s.kind, variantOf(map, s), s.kind in LOOKS ? wearOf(map, s) : 0);
 
   for (const p of map.pieces) {
     if (!stands(p)) continue;
@@ -84,7 +87,7 @@ function split(map: GameMap): WallPiece[] {
     const { rise, shade, round, over, cast } = artOf(p);
     const plan = cast?.(p.w * CELL, p.h * CELL);
     stripsOf(p, rise, over).forEach((strip, variant) => pieces.push({
-      cx: p.cx + strip.x, cy: p.cy + strip.y, w: strip.w, h: strip.h, style: 'pieza', variant, baseY: (p.cy + strip.y + strip.h) * CELL,
+      cx: p.cx + strip.x, cy: p.cy + strip.y, w: strip.w, h: strip.h, style: 'pieza', variant, look: 0, baseY: (p.cy + strip.y + strip.h) * CELL,
       rise: Math.max(rise, strip.above), shade: round !== undefined && variant > 0 ? 0 : shade, piece: p, strip,
       round: variant === 0 ? round : undefined,
       cast: plan ? (variant === 0 ? plan.map((ring) => ring.map(([x, y]) => [x - strip.x * CELL, y - strip.y * CELL] as const)) : []) : undefined,
@@ -95,7 +98,7 @@ function split(map: GameMap): WallPiece[] {
     const { cx, cy, w, h } = plan;
     for (let y = cy; y < cy + h; y++) for (let x = cx; x < cx + w; x++) taken[y * map.cols + x] = 1;
     for (const part of [...INSIDE, ...OUTSIDE]) {
-      pieces.push({ cx, cy, w, h, style: 'refugio', variant: 0, baseY: part === 'fondo' || part === 'baul' ? plan.top + CELL : plan.bottom, rise: TALL, shade: part === 'casa' ? TALL : 0, refuge: { plan, part } });
+      pieces.push({ cx, cy, w, h, style: 'refugio', variant: 0, look: 0, baseY: part === 'fondo' || part === 'baul' ? plan.top + CELL : plan.bottom, rise: TALL, shade: part === 'casa' ? TALL : 0, refuge: { plan, part } });
     }
   }
 
@@ -130,13 +133,18 @@ function split(map: GameMap): WallPiece[] {
 
 /** Variante de una construcción. Depende solo de su lugar: mover una no cambia las demás. */
 function variantOf(map: GameMap, { kind, cx, cy, bloom }: Structure): number {
-  const rng = new Rng(Math.imul(cx, 73856093) ^ Math.imul(cy, 19349663) ^ CITY_SEED);
+  const rng = new Rng(placeOf(cx, cy) ^ CITY_SEED);
   const floor = map.floors[cy * map.cols + cx];
   // Las carpas de la plaza son médicas y las demás, militares. Los árboles van en maceta fuera del pasto.
   if (kind === 'carpa') return floor === Floor.Plaza ? 0 : 1;
   if (kind === 'arbol') return (bloom ? BLOOMING + BLOOMS.indexOf(bloom) : rng.int(9)) * 2 + (floor === Floor.Grass ? 0 : 1);
   return rng.int(5040);
 }
+
+const placeOf = (cx: number, cy: number): number => Math.imul(cx, 73856093) ^ Math.imul(cy, 19349663);
+
+/** En un mapa con `variedad`, qué desgaste le toca a una cosa pequeña. */
+const wearOf = ({ variety }: GameMap, { cx, cy }: Structure): number => (variety ? new Rng(placeOf(cx, cy) ^ Math.imul(variety, 2246822519)).int(WEARS) : 0);
 
 /** Tamaño de un muro suelto de 1×1, 2×1, 1×2 o 2×2; null si forma parte de algo mayor. */
 function loneShape(isWall: (x: number, y: number) => boolean, cx: number, cy: number): { w: number; h: number } | null {
@@ -219,7 +227,7 @@ export class WallArt {
     if (p.piece) return this.strips(p.piece);
     if (p.refuge) return [{ key: this.keyOf(p), sprite: paintPart(p.refuge.plan, p.refuge.part, this.scale, this.real) }];
     const kind = p.style as CityPiece;
-    const look = p.variant % (LOOKS[kind] ?? 5040);
+    const { look } = p;
     const w = p.w * CELL;
     const h = p.h * CELL;
     const sprite = makeSprite(w + OVERHANG * 2, h + p.rise + OVERHANG * 2, OVERHANG, p.rise + OVERHANG, Math.min(this.scale, 2.5), (ctx) => {
@@ -258,7 +266,7 @@ export class WallArt {
 
   /** Dos cosas con la misma clave son el mismo dibujo. */
   private keyOf(p: WallPiece): string {
-    if (!p.piece && !p.refuge) return `${p.style}${p.w}x${p.h}:${p.variant % (LOOKS[p.style as CityPiece] ?? 5040)}`;
+    if (!p.piece && !p.refuge) return `${p.style}${p.w}x${p.h}:${p.look}`;
     let key = this.keys.get(p);
     if (!key) this.keys.set(p, (key = p.piece ? this.stripKey(p.piece, p.variant) : `refugio ${p.refuge!.plan.kind}:${p.refuge!.part}`));
     return key;

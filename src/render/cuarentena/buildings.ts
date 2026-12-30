@@ -11,11 +11,11 @@ import { roof as terraces } from '../villa/apartments';
 import { awning, flatRoof, hipRoof, lump, painted, showcase, sunny } from '../villa/commerce';
 import { laundry } from '../villa/hillside';
 import { slope } from '../villa/market';
-import { box, cistern, cover, fade, gate, line, type Matter, outline, shutter, sign, slab, soft, stone, tint } from '../villa/masonry';
+import { box, cistern, cover, fade, gate, line, type Matter, outline, sign, slab, soft, stone, tint } from '../villa/masonry';
 import { searched } from '../villa/murals';
 import { fillOf } from '../villa/textures';
 import { crown, GREENS } from '../villa/trees';
-import { brickFront, coping, type Ctx, depotFront, finish, type Front, graffiti, notice, officeFront, oldFront, planks, popularFront, window_ } from './fronts';
+import { bankFront, brickFront, coping, type Ctx, depotFront, finish, type Front, graffiti, notice, officeFront, oldFront, planks, popularFront, rolled, tradesOf, window_ } from './fronts';
 
 const frontOf = ({ ctx, w, h, rise, rng }: Job): Front => ({ ctx, x: 1, y: h - 1 - rise, w: w - 2, tall: rise, base: h - 1, rng });
 
@@ -81,14 +81,14 @@ export function edificio(job: Job): void {
   const help = look % 7 === 2 && w > 230 && h > 130 ? (look % 2 === 0 ? 'SOS' : 'AYUDA') : '';
   const flat = (kind: 'oficina' | 'popular', floor: Matter, wall: Matter): void => {
     const size = Math.min(52, h * 0.32);
-    flatRoof(ctx, f.x, top, f.w, depth, rng, { kind, floor, wall, keep: help ? [w / 2, top + depth / 2, w * 0.36] : undefined });
+    flatRoof(ctx, f.x, top, f.w, depth, rng, { kind, floor, wall, edge: 28, keep: help ? [w / 2, top + depth / 2, w * 0.36] : undefined });
     if (help) distress(ctx, w / 2, top + depth / 2, size, help, w * 0.6, rng);
   };
   const color = sunny(rng.pick(['crema', 'coral', 'ocre', 'cielo', 'menta', 'salmon']));
   switch (STYLES[new Rng(look + STYLE_SEED).int(STYLES.length)]) {
     case 'ladrillo':
       terraces(ctx, f.x, top, f.w, depth, rng, help ? { azotea: help } : {});
-      brickFront(f);
+      brickFront(f, tradesOf(look));
       break;
     case 'viejo':
       hipRoof(ctx, f.x, top, f.w, depth, rng);
@@ -102,7 +102,7 @@ export function edificio(job: Job): void {
     }
     case 'popular':
       flat('popular', { tex: 'revoque', color: rng.pick(['#c98a6a', '#d8c8a8', '#a9b39a']) }, { tex: 'revoque', color: mix(color, '#f0e6d0', 0.3) });
-      popularFront(f, color);
+      popularFront(f, color, tradesOf(look));
       break;
     default:
       depotRoof(ctx, f.x, top, f.w, depth, rng);
@@ -165,9 +165,10 @@ export function tienda(job: Job): void {
   const wall: Matter = { tex: 'revoque', color: mix(color, '#f0e6d0', 0.3) };
   if (t.roof === 'teja') hipRoof(ctx, x, top, f.w, depth, rng);
   else if (t.roof === 'zinc') depotRoof(ctx, x, top, f.w, depth, rng);
-  else flatRoof(ctx, x, top, f.w, depth, rng, { kind: big ? 'oficina' : 'popular', floor: { tex: 'revoque', color: t.floor }, wall });
+  else flatRoof(ctx, x, top, f.w, depth, rng, { kind: big ? 'oficina' : 'popular', floor: { tex: 'revoque', color: t.floor }, wall, edge: big ? 28 : undefined });
 
-  if (big) oldFront(f, color);
+  if (name === 'BANCO') bankFront(f);
+  else if (big) oldFront(f, color);
   else {
     painted(ctx, x, y, f.w, tall, color, rng);
     const foot = box(x, base - 4, f.w, 4);
@@ -180,8 +181,7 @@ export function tienda(job: Job): void {
     for (let i = 0; i < n; i++) {
       const [vx, vw] = [from + (i * span) / n + 1.6, span / n - 3.2];
       if (i === shut) {
-        shutter(ctx, vx, base - 15.4, vw, 15.4, rng.pick(['#8a8d86', '#9a7a58', '#6f8a70']), rng, rng.chance(0.5) ? 0.4 : 0);
-        if (rng.chance(0.7)) graffiti(ctx, vx + vw / 2, base - 3.4, 6, rng);
+        rolled(ctx, vx, base, vw, 15.4, rng.pick(['#8a8d86', '#9a7a58', '#6f8a70']), rng, rng.chance(0.5) ? 0.4 : 0, 0.7, 6, 3.4);
       } else {
         showcase(ctx, vx, base, vw, 15.4, rng);
         goods(ctx, name, vx, base, vw, rng);
@@ -202,8 +202,8 @@ export function tienda(job: Job): void {
 
 // ───────────────────────────── Casas ─────────────────────────────
 
-/** Alto del muro y de la cumbrera sobre él. Suman lo mismo que la casa de cartón. */
-export const HOUSE = { wall: 15, peak: 13 };
+/** Alto del muro y de la cumbrera sobre él. Suman 28, como en la casa de cartón: lo que ganó el muro lo perdió el techo, que quedó más tendido. */
+export const HOUSE = { wall: 22, peak: 6 };
 const HOUSES = [['crema', '#7a4a34'], ['cielo', '#3f5a72'], ['salmon', '#4f6a58'], ['lila', '#8a6a42']] as const;
 
 export function casa({ ctx, w, h, look, rng }: Job): void {
@@ -227,7 +227,12 @@ export function casa({ ctx, w, h, look, rng }: Job): void {
     window_(ctx, px, eave + wall * 0.3, 19, ph, rng, { frame: '#efe7d2', bars: rng.chance(0.7) ? '#2f2c2c' : null });
   }
   const written = wall > 18 && rng.chance(0.6);
-  if (written) graffiti(ctx, w * (look % 2 === 0 ? 0.62 : 0.34), base - wall * 0.24, Math.min(7, wall * 0.42), rng, rng.pick(['VACÍO', 'AYUDA', 'S.O.S.', 'NO ABRIR']));
+  if (written) {
+    // En el paño libre que queda entre dos ventanas, a su medida.
+    const word = rng.pick(['VACÍO', 'AYUDA', 'S.O.S.', 'NO ABRIR']);
+    const [gx, gap] = look % 2 === 0 ? [w * 0.68, 38] : [w * 0.334, 43];
+    graffiti(ctx, gx, base - wall * 0.24, Math.min(7, (gap - 5) / (word.length * 0.74)), rng, word);
+  }
   finish({ ctx, x, y: eave, w: bw, tall: wall, base, rng }, 0, 0.8, written || wall < 18 ? 0 : 1);
 
   // Techo de teja a dos aguas: la de atrás, al sol, y la del frente, a media sombra.
@@ -256,10 +261,12 @@ export function casa({ ctx, w, h, look, rng }: Job): void {
     outline(ctx, hole, 0.8);
   }
   for (let i = 0; i < 7; i++) stone(ctx, w * rng.range(0.06, 0.94), -wall + (eave + wall) * rng.range(0.1, 0.94), rng.range(0.9, 2), rng, '#a4583a');
-  if (look % 3 === 0) cistern(ctx, w * 0.76, ridge - 14, 6.6, 10, look % 2 ? '#26282a' : '#2f5f8e');
+  // El tanque o la chimenea, del lado contrario al de la casa vecina.
+  const at = w * (look % 4 < 2 ? 0.72 : 0.18);
+  if (look % 3 === 0) cistern(ctx, at + 6, ridge - 14, 6.6, 10, look % 2 ? '#26282a' : '#2f5f8e');
   else {
     // Chimenea de ladrillo, con su boca tiznada.
-    lump(ctx, w * 0.72, ridge - 26, 14, 11, 11, { tex: 'ladrillo' });
-    tint(ctx, slab(w * 0.72 + 3, ridge - 23.4, 8, 5.6, 1.4), '#15100f');
+    lump(ctx, at, ridge - 26, 14, 11, 11, { tex: 'ladrillo' });
+    tint(ctx, slab(at + 3, ridge - 23.4, 8, 5.6, 1.4), '#15100f');
   }
 }

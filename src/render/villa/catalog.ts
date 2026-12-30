@@ -2,9 +2,11 @@
 import { CELL } from '../../config/balance';
 import type { Rng } from '../../core/rng';
 import { occupies, type Piece, type PieceKind } from '../../world/pieces';
-import type { CityPiece } from '../city/structures';
+import { type CityPiece, LOOKS } from '../city/structures';
 import { casa, edificio, tienda } from '../cuarentena/buildings';
 import { comisaria } from '../cuarentena/police';
+import { hospital as clinic, mercado, taller } from '../cuarentena/public';
+import * as street from '../cuarentena/street';
 import { ceiba, guayacan, jardinera, seto, tree } from './trees';
 import { vecindad } from './hillside';
 import { antena, comando, contenedor, restos, torrecaida } from './outpost';
@@ -69,7 +71,7 @@ const ART: Readonly<Partial<Record<PieceKind, Art>>> = {
 /** Altura de las construcciones de letra que cambian de tamaño en este estilo. */
 export const BLOCK_RISE: Readonly<Partial<Record<CityPiece, number>>> = { muro: 26 };
 
-/** Pinta una construcción de letra. Devuelve false si no tiene versión realista. */
+/** Pinta una construcción de letra. */
 export function paintBlock(ctx: Ctx, kind: CityPiece, w: number, h: number, rise: number, look: number, rng: Rng): boolean {
   switch (kind) {
     case 'muro': perimeter(ctx, w, h, rise, look, rng); return true;
@@ -79,8 +81,8 @@ export function paintBlock(ctx: Ctx, kind: CityPiece, w: number, h: number, rise
     case 'carpa': tent(ctx, w, h, look % 2 === 0, rng); return true;
     case 'basura': trash(ctx, w, h, rng); return true;
     case 'semaforo': deadLight(ctx, w, h, rng); return true;
-    // El primer bit de la variante dice si va en el andén.
-    case 'arbol': tree(ctx, w, h, look >> 1, rng, look % 2 === 1); return true;
+    // El primer bit de la variante dice si va en el andén, y el resto, su especie. Lo que pase de ahí solo le cambia la copa.
+    case 'arbol': tree(ctx, w, h, (look % LOOKS.arbol!) >> 1, rng, look % 2 === 1); return true;
     case 'camion': {
       const long = w >= h;
       renderAt(ctx, w / 2, h / 2, (scale) => renderMesh(armyTruck((long ? w : h) - 6, (long ? h : w) - 12, look), long ? 0 : Math.PI / 2, scale));
@@ -90,7 +92,12 @@ export function paintBlock(ctx: Ctx, kind: CityPiece, w: number, h: number, rise
     case 'tienda': tienda({ ctx, w, h, rise, look, rng }); return true;
     case 'casa': casa({ ctx, w, h, rise, look, rng }); return true;
     case 'comisaria': comisaria({ ctx, w, h, rise, look, rng }); return true;
-    default: return false;
+    case 'hospital': clinic({ ctx, w, h, rise, look, rng }); return true;
+    case 'mercado': mercado({ ctx, w, h, rise, look, rng }); return true;
+    case 'taller': taller({ ctx, w, h, rise, look, rng }); return true;
+    case 'contenedor': street.contenedor({ ctx, w, h, rise, look, rng }); return true;
+    case 'bus': street.bus({ ctx, w, h, rise, look, rng }); return true;
+    case 'monumento': street.monumento({ ctx, w, h, rise, look, rng }); return true;
   }
 }
 
